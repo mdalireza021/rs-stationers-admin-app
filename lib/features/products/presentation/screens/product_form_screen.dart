@@ -11,6 +11,7 @@ import '../../../manufacturers/presentation/providers/manufacturers_providers.da
 import '../../domain/entities/product_detail.dart';
 import '../../domain/usecases/product_use_cases.dart';
 import '../providers/products_providers.dart';
+import 'variants_editor_screen.dart';
 
 /// Creates a product ([productId] null) or edits one.
 class ProductFormScreen extends ConsumerWidget {
@@ -82,6 +83,8 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
   late bool _published = widget.existing?.published ?? true;
   late List<int> _categories = [..._src.categoryIds];
   late List<int> _brands = [..._src.manufacturerIds];
+  late List<ProductAttribute> _attributes = [..._src.catalog.attributes];
+  late List<ProductCombination> _combinations = [..._src.catalog.combinations];
   bool _saving = false;
   Failure? _failure;
 
@@ -141,9 +144,50 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
     displayOrder: int.tryParse(_order.text.trim()) ?? 0,
     // Edits keep the stored stock and published state (changed separately).
     published: _editing ? null : _published,
-    stockQuantity: _editing ? null : int.tryParse(_stock.text.trim()) ?? 0,
-    catalog: _src.catalog,
+    stockQuantity: _editing || _combinations.isNotEmpty
+        ? null
+        : int.tryParse(_stock.text.trim()) ?? 0,
+    catalog: _src.catalog.copyWith(
+      attributes: _attributes,
+      combinations: _combinationsToSend(),
+    ),
   );
+
+  /// An unchanged stored variant leaves its stock out, so the server keeps
+  /// the stock orders have taken since the form was opened.
+  List<ProductCombination> _combinationsToSend() {
+    final stored = {
+      for (final c in _src.catalog.combinations) c.key: c.stockQuantity,
+    };
+    return [
+      for (final c in _combinations)
+        stored.containsKey(c.key) && stored[c.key] == c.stockQuantity
+            ? ProductCombination(
+                selections: c.selections,
+                sku: c.sku,
+                overriddenPrice: c.overriddenPrice,
+                overriddenOldPrice: c.overriddenOldPrice,
+                pictureId: c.pictureId,
+              )
+            : c,
+    ];
+  }
+
+  Future<void> _editVariants() async {
+    final r = await Navigator.of(context).push<VariantsResult>(
+      MaterialPageRoute(
+        builder: (_) => VariantsEditorScreen(
+          attributes: _attributes,
+          combinations: _combinations,
+        ),
+      ),
+    );
+    if (r == null) return;
+    setState(() {
+      _attributes = r.attributes;
+      _combinations = r.combinations;
+    });
+  }
 
   void _toast(String m) => ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
@@ -429,17 +473,17 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
                   ),
                 ],
               ),
-              if (!_editing)
+              if (_combinations.isNotEmpty)
+                Text(
+                  'Stock is kept per variant (${_combinations.length} variants) and is not edited here.',
+                  style: text.bodySmall,
+                )
+              else if (!_editing)
                 TextFormField(
                   controller: _stock,
                   keyboardType: TextInputType.number,
                   decoration: const InputDecoration(labelText: 'Stock'),
                   validator: (v) => _intMin(v, 0),
-                )
-              else if (p!.hasCombinations)
-                Text(
-                  'Stock is kept per variant (${p.input.catalog.combinations.length} variants) and is not edited here.',
-                  style: text.bodySmall,
                 )
               else
                 Row(
@@ -463,7 +507,10 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
                               }
                               _quick(
                                 () => ref.read(setProductStockUseCaseProvider)(
-                                  SetProductStockParams(p.productId, n),
+                                  SetProductStockParams(
+                                    widget.existing!.productId,
+                                    n,
+                                  ),
                                 ),
                                 'Stock updated',
                               );
@@ -583,15 +630,26 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
                 onChanged: (v) => setState(() => _disableBuy = v),
               ),
             ]),
-            if (_editing)
-              _Card('Kept as they are', [
-                Text(
-                  '${_src.catalog.pictures.length} pictures · ${_src.catalog.specifications.length} specifications · '
-                  '${_src.catalog.attributes.length} attributes · ${_src.catalog.combinations.length} variants.\n'
-                  'These are not editable here yet and are saved back unchanged.',
-                  style: text.bodySmall,
+            _Card('Variants', [
+              Text(
+                _attributes.isEmpty
+                    ? 'No attributes or variants. Add them for choices like size or colour.'
+                    : '${_attributes.length} attribute(s) · ${_combinations.length} variant(s)',
+              ),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: OutlinedButton.icon(
+                  onPressed: _saving ? null : _editVariants,
+                  icon: const Icon(Icons.tune),
+                  label: const Text('Edit variants'),
                 ),
-              ]),
+              ),
+              Text(
+                'Changes are saved with the product. '
+                '${_src.catalog.pictures.length} picture(s) and ${_src.catalog.specifications.length} specification(s) are kept unchanged.',
+                style: text.bodySmall,
+              ),
+            ]),
             const SizedBox(height: Gap.xl),
           ],
         ),

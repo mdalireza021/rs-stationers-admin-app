@@ -36,31 +36,90 @@ ProductDetail productDetailFromJson(Map<String, dynamic> j) => ProductDetail(
     catalog: ProductCatalogData(
       pictures: _maps(j['pictures']),
       specifications: _maps(j['specifications']),
-      attributes: _maps(j['attributes']),
-      combinations: _maps(j['combinations']),
+      attributes: [for (final a in _maps(j['attributes'])) _attribute(a)],
+      combinations: [for (final c in _maps(j['combinations'])) _combination(c)],
     ),
   ),
 );
 
-/// A field the server returned as 0 where it means "none" (a picture id or a
-/// price override): sending 0 back would be refused, so it becomes null.
-dynamic _zeroToNull(dynamic v) => v is num && v == 0 ? null : v;
+/// The server shows 0 where it means "none" (a picture id or a price
+/// override); sending 0 back would be refused, so it reads as null.
+int? _id(dynamic v) {
+  final n = (v as num?)?.toInt();
+  return n == null || n == 0 ? null : n;
+}
 
-Map<String, dynamic> _cleanAttribute(Map<String, dynamic> a) => {
-  ...a,
-  'values': [
+double? _price(dynamic v) {
+  final n = (v as num?)?.toDouble();
+  return n == null || n == 0 ? null : n;
+}
+
+ProductAttribute _attribute(Map<String, dynamic> a) => ProductAttribute(
+  attributeId: (a['attributeId'] as num).toInt(),
+  name: a['name'] as String,
+  controlType: (a['controlType'] as String?) ?? 'DropdownList',
+  isRequired: (a['isRequired'] as bool?) ?? false,
+  displayOrder: (a['displayOrder'] as num?)?.toInt() ?? 0,
+  values: [
     for (final v in _maps(a['values']))
-      {...v, 'pictureId': _zeroToNull(v['pictureId'])},
+      AttributeValue(
+        valueId: (v['valueId'] as num).toInt(),
+        name: v['name'] as String,
+        colorRgb: v['colorRgb'] as String?,
+        priceAdjustment: _num(v['priceAdjustment']) ?? 0,
+        isPreSelected: (v['isPreSelected'] as bool?) ?? false,
+        pictureId: _id(v['pictureId']),
+        displayOrder: (v['displayOrder'] as num?)?.toInt() ?? 0,
+      ),
+  ],
+);
+
+ProductCombination _combination(Map<String, dynamic> c) => ProductCombination(
+  selections: [
+    for (final s in _maps(c['attributes']))
+      AttributeSelection(
+        (s['attributeId'] as num).toInt(),
+        (s['valueId'] as num).toInt(),
+      ),
+  ],
+  sku: c['sku'] as String?,
+  stockQuantity: (c['stockQuantity'] as num?)?.toInt(),
+  overriddenPrice: _price(c['overriddenPrice']),
+  overriddenOldPrice: _price(c['overriddenOldPrice']),
+  pictureId: _id(c['pictureId']),
+);
+
+Map<String, dynamic> _attributeJson(ProductAttribute a) => {
+  'attributeId': a.attributeId,
+  'name': a.name,
+  'controlType': a.controlType,
+  'isRequired': a.isRequired,
+  'displayOrder': a.displayOrder,
+  'values': [
+    for (final v in a.values)
+      {
+        'valueId': v.valueId,
+        'name': v.name,
+        'colorRgb': v.colorRgb,
+        'priceAdjustment': v.priceAdjustment,
+        'isPreSelected': v.isPreSelected,
+        'pictureId': v.pictureId,
+        'displayOrder': v.displayOrder,
+      },
   ],
 };
 
-Map<String, dynamic> _cleanCombination(Map<String, dynamic> c) {
-  final out = {...c}..remove('attributesKey'); // read-only
-  for (final k in ['overriddenPrice', 'overriddenOldPrice', 'pictureId']) {
-    if (out.containsKey(k)) out[k] = _zeroToNull(out[k]);
-  }
-  return out;
-}
+Map<String, dynamic> _combinationJson(ProductCombination c) => {
+  'attributes': [
+    for (final s in c.selections)
+      {'attributeId': s.attributeId, 'valueId': s.valueId},
+  ],
+  'sku': c.sku,
+  if (c.stockQuantity != null) 'stockQuantity': c.stockQuantity,
+  'overriddenPrice': c.overriddenPrice,
+  'overriddenOldPrice': c.overriddenOldPrice,
+  'pictureId': c.pictureId,
+};
 
 /// The request body for create and replace.
 Map<String, dynamic> productInputToJson(ProductInput p) => {
@@ -86,6 +145,6 @@ Map<String, dynamic> productInputToJson(ProductInput p) => {
   'displayOrder': p.displayOrder,
   'pictures': p.catalog.pictures,
   'specifications': p.catalog.specifications,
-  'attributes': p.catalog.attributes.map(_cleanAttribute).toList(),
-  'combinations': p.catalog.combinations.map(_cleanCombination).toList(),
+  'attributes': p.catalog.attributes.map(_attributeJson).toList(),
+  'combinations': p.catalog.combinations.map(_combinationJson).toList(),
 };

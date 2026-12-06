@@ -182,6 +182,8 @@ void main() {
     expect(input.published, isNull);
     expect(input.stockQuantity, isNull);
     expect(input.catalog.combinations, hasLength(1));
+    // Untouched variants leave their stock out so the server keeps it.
+    expect(input.catalog.combinations.single.stockQuantity, isNull);
     expect(find.text('Product list'), findsOneWidget); // back to the list
   });
 

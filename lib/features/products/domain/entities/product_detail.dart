@@ -1,8 +1,92 @@
-/// Pictures, specifications, attributes and combinations of a product.
+/// How an attribute is chosen on the product page. Only [checkboxes] allows
+/// several values at once.
+const attributeControlTypes = [
+  'DropdownList',
+  'RadioList',
+  'ColorSquares',
+  'Checkboxes',
+];
+const checkboxes = 'Checkboxes';
+
+class AttributeValue {
+  const AttributeValue({
+    required this.valueId,
+    required this.name,
+    this.colorRgb,
+    this.priceAdjustment = 0,
+    this.isPreSelected = false,
+    this.pictureId,
+    this.displayOrder = 0,
+  });
+
+  final int valueId;
+  final String name;
+  final String? colorRgb;
+
+  /// Added to the price when selected; may be negative.
+  final double priceAdjustment;
+  final bool isPreSelected;
+  final int? pictureId;
+  final int displayOrder;
+}
+
+class ProductAttribute {
+  const ProductAttribute({
+    required this.attributeId,
+    required this.name,
+    this.controlType = 'DropdownList',
+    this.isRequired = false,
+    this.displayOrder = 0,
+    this.values = const [],
+  });
+
+  final int attributeId;
+  final String name;
+  final String controlType;
+  final bool isRequired;
+  final int displayOrder;
+  final List<AttributeValue> values;
+}
+
+class AttributeSelection {
+  const AttributeSelection(this.attributeId, this.valueId);
+  final int attributeId;
+  final int valueId;
+}
+
+/// A sellable variant: one choice of values with its own stock and price.
+class ProductCombination {
+  const ProductCombination({
+    required this.selections,
+    this.sku,
+    this.stockQuantity,
+    this.overriddenPrice,
+    this.overriddenOldPrice,
+    this.pictureId,
+  });
+
+  final List<AttributeSelection> selections;
+  final String? sku;
+
+  /// Null leaves it out: a new variant has none, and an existing one keeps its stock.
+  final int? stockQuantity;
+
+  /// Replaces the base price and the adjustments of the values it covers.
+  final double? overriddenPrice;
+  final double? overriddenOldPrice;
+  final int? pictureId;
+
+  /// Identifies the variant by its values, regardless of order.
+  String get key =>
+      (selections.map((s) => '${s.attributeId}:${s.valueId}').toList()..sort())
+          .join('|');
+}
+
+/// Pictures, specifications, attributes and variants of a product.
 ///
-/// The admin API replaces the whole product on save, so these are carried
-/// through exactly as the server sent them. The form edits only the core
-/// fields; anything here survives an edit untouched.
+/// The admin API replaces the whole product on save. Pictures and
+/// specifications are carried through exactly as the server sent them;
+/// attributes and variants are edited in the variants editor.
 class ProductCatalogData {
   const ProductCatalogData({
     this.pictures = const [],
@@ -13,10 +97,20 @@ class ProductCatalogData {
 
   final List<Map<String, dynamic>> pictures;
   final List<Map<String, dynamic>> specifications;
-  final List<Map<String, dynamic>> attributes;
-  final List<Map<String, dynamic>> combinations;
+  final List<ProductAttribute> attributes;
+  final List<ProductCombination> combinations;
 
   bool get hasCombinations => combinations.isNotEmpty;
+
+  ProductCatalogData copyWith({
+    List<ProductAttribute>? attributes,
+    List<ProductCombination>? combinations,
+  }) => ProductCatalogData(
+    pictures: pictures,
+    specifications: specifications,
+    attributes: attributes ?? this.attributes,
+    combinations: combinations ?? this.combinations,
+  );
 }
 
 /// What the form edits, and what create/replace send.
