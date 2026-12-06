@@ -6,6 +6,7 @@ import '../features/auth/presentation/providers/auth_providers.dart';
 import '../features/auth/presentation/screens/login_screen.dart';
 import '../features/auth/presentation/screens/splash_screen.dart';
 import '../features/orders/presentation/screens/order_detail_screen.dart';
+import '../features/products/presentation/screens/product_form_screen.dart';
 import '../shell/areas.dart';
 import '../shell/home_shell.dart';
 
@@ -48,6 +49,22 @@ final routerProvider = Provider<GoRouter>((ref) {
               key: state.pageKey,
               child: OrderDetailScreen(
                 orderId: int.tryParse(state.pathParameters['id'] ?? '') ?? 0,
+              ),
+            ),
+          ),
+          GoRoute(
+            path: '/products/new',
+            pageBuilder: (context, state) => MaterialPage(
+              key: state.pageKey,
+              child: const ProductFormScreen(),
+            ),
+          ),
+          GoRoute(
+            path: '/products/:id',
+            pageBuilder: (context, state) => MaterialPage(
+              key: state.pageKey,
+              child: ProductFormScreen(
+                productId: int.tryParse(state.pathParameters['id'] ?? '') ?? 0,
               ),
             ),
           ),
