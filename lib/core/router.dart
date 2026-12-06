@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../features/auth/presentation/providers/auth_providers.dart';
+import 'permissions.dart';
 import '../features/auth/presentation/screens/login_screen.dart';
 import '../features/auth/presentation/screens/splash_screen.dart';
 import '../features/categories/presentation/screens/category_form_screen.dart';
@@ -12,7 +13,13 @@ import '../shell/areas.dart';
 import '../shell/home_shell.dart';
 
 /// Where the router sends the user for a given auth state; null means stay.
-String? authRedirect(AuthStatus status, String location) {
+///
+/// [denied] are permissions the server refused; their areas are not reachable.
+String? authRedirect(
+  AuthStatus status,
+  String location, {
+  Set<String> denied = const {},
+}) {
   final onAuthPage = location == '/login' || location == '/splash';
   switch (status) {
     case AuthStatus.checking:
@@ -20,7 +27,15 @@ String? authRedirect(AuthStatus status, String location) {
     case AuthStatus.unauthenticated:
       return location == '/login' ? null : '/login';
     case AuthStatus.authenticated:
-      if (onAuthPage || location == '/') return '/dashboard';
+      final open = allowedAreas(denied);
+      final home = open.isEmpty ? '/dashboard' : open.first.path;
+      if (onAuthPage || location == '/') return home;
+      final area = areaForPath(location);
+      if (area != null &&
+          denied.contains(area.permission) &&
+          home != location) {
+        return home;
+      }
       return null;
   }
 }
@@ -28,6 +43,7 @@ String? authRedirect(AuthStatus status, String location) {
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier<int>(0);
   ref.listen(authControllerProvider, (_, _) => refresh.value++);
+  ref.listen(deniedPermissionsProvider, (_, _) => refresh.value++);
   ref.onDispose(refresh.dispose);
 
   return GoRouter(
@@ -36,6 +52,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     redirect: (context, state) => authRedirect(
       ref.read(authControllerProvider).status,
       state.matchedLocation,
+      denied: ref.read(deniedPermissionsProvider),
     ),
     routes: [
       GoRoute(path: '/splash', builder: (_, _) => const SplashScreen()),

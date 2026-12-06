@@ -101,6 +101,30 @@ void main() {
     expect(seen!.headers['Token'], 'abc');
   });
 
+  test('a 403 reports the permission it names', () async {
+    final denied = <String>[];
+    final dio = buildDio(
+      deviceId: () => 'd',
+      token: () => 't',
+      onUnauthorized: () {},
+      onForbidden: denied.add,
+    );
+    dio.httpClientAdapter = _Capture(
+      (_) {},
+      status: 403,
+      body:
+          '{"success":false,"message":"The customer\'s roles do not grant the `ManageOrders` permission."}',
+    );
+    await expectLater(dio.get('/admin/orders'), throwsA(isA<DioException>()));
+    dio.httpClientAdapter = _Capture(
+      (_) {},
+      status: 403,
+      body: '{"message":"No."}',
+    );
+    await expectLater(dio.get('/admin/orders'), throwsA(isA<DioException>()));
+    expect(denied, ['ManageOrders']);
+  });
+
   test('a 401 calls onUnauthorized except for login', () async {
     var calls = 0;
     final dio = buildDio(
@@ -119,9 +143,10 @@ void main() {
 }
 
 class _Capture implements HttpClientAdapter {
-  _Capture(this.onRequest, {this.status = 200});
+  _Capture(this.onRequest, {this.status = 200, this.body});
   final void Function(RequestOptions) onRequest;
   final int status;
+  final String? body;
 
   @override
   Future<ResponseBody> fetch(
@@ -131,7 +156,7 @@ class _Capture implements HttpClientAdapter {
   ) async {
     onRequest(options);
     return ResponseBody.fromString(
-      '{"success":true,"data":null}',
+      body ?? '{"success":true,"data":null}',
       status,
       headers: {
         Headers.contentTypeHeader: ['application/json'],

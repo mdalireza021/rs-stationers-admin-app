@@ -51,7 +51,8 @@ class AdminArea {
 }
 
 /// All 18 areas of the admin API. Administrators hold every permission today;
-/// [permission] is kept so the menu can be filtered when roles get narrower.
+/// areas whose [AdminArea.permission] the server refuses are hidden (see
+/// `core/permissions.dart`).
 final adminAreas = <AdminArea>[
   AdminArea(
     '/dashboard',
@@ -201,3 +202,17 @@ final adminAreas = <AdminArea>[
 
 /// The four areas pinned to the bottom bar on phones.
 const primaryPaths = ['/dashboard', '/orders', '/products', '/customers'];
+
+/// The areas still open to an account the server has refused [denied] for.
+List<AdminArea> allowedAreas(Set<String> denied) => [
+  for (final a in adminAreas)
+    if (!denied.contains(a.permission)) a,
+];
+
+/// The area a path belongs to (`/orders/5` belongs to `/orders`), if any.
+AdminArea? areaForPath(String location) {
+  for (final a in adminAreas) {
+    if (location == a.path || location.startsWith('${a.path}/')) return a;
+  }
+  return null;
+}

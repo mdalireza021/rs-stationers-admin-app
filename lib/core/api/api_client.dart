@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 
 import '../config.dart';
 import '../error/failures.dart';
+import '../permissions.dart' show permissionFromForbiddenMessage;
 
 /// Builds the Dio instance every remote data source shares.
 ///
@@ -12,6 +13,7 @@ Dio buildDio({
   required String Function() deviceId,
   required String? Function() token,
   required void Function() onUnauthorized,
+  void Function(String permission)? onForbidden,
 }) {
   final dio = Dio(
     BaseOptions(
@@ -36,6 +38,14 @@ Dio buildDio({
         final isLogin = e.requestOptions.path.contains('/customer/login');
         if (e.response?.statusCode == 401 && !isLogin) {
           onUnauthorized();
+        }
+        if (e.response?.statusCode == 403 && onForbidden != null) {
+          final body = e.response?.data;
+          final message = body is Map
+              ? (body['message'] ?? body['Message'])?.toString()
+              : null;
+          final permission = permissionFromForbiddenMessage(message);
+          if (permission != null) onForbidden(permission);
         }
         handler.next(e);
       },

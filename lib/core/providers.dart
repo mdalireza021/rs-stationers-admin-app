@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'api/api_client.dart';
+import 'permissions.dart';
 import 'storage/session_storage.dart';
 
 /// Overridden in `main()` once the device id is read.
@@ -33,5 +34,7 @@ final dioProvider = Provider<Dio>(
     token: () => ref.read(tokenProvider),
     // A 401 anywhere drops the token; the auth controller reacts to that.
     onUnauthorized: () => ref.read(tokenProvider.notifier).set(null),
+    // A 403 names the permission the account lacks; hide that area.
+    onForbidden: (p) => ref.read(deniedPermissionsProvider.notifier).deny(p),
   ),
 );

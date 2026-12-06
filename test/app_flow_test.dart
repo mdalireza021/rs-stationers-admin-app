@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rs_sta_admin_app/core/error/failures.dart';
+import 'package:rs_sta_admin_app/core/permissions.dart';
 import 'package:rs_sta_admin_app/core/providers.dart';
 import 'package:rs_sta_admin_app/core/result.dart';
 import 'package:rs_sta_admin_app/features/auth/domain/entities/auth_session.dart';
@@ -141,6 +142,51 @@ void main() {
     await t.pumpAndSettle();
     await _signIn(t, 'right');
     expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.text('More'), findsOneWidget);
+  });
+
+  testWidgets('a refused permission hides its area and says so', (t) async {
+    t.view.physicalSize = const Size(1400, 1000);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+
+    await t.pumpWidget(_app(_FakeAuth()));
+    await t.pumpAndSettle();
+    await _signIn(t, 'right');
+    expect(find.text('Orders'), findsOneWidget);
+
+    ProviderScope.containerOf(
+      t.element(find.byType(AdminApp)),
+    ).read(deniedPermissionsProvider.notifier).deny('ManageOrders');
+    await t.pumpAndSettle();
+
+    expect(find.text('Orders'), findsNothing);
+    expect(find.text('Products'), findsWidgets);
+    expect(find.textContaining('cannot use ManageOrders'), findsOneWidget);
+  });
+
+  testWidgets('the phone bottom bar drops a refused area', (t) async {
+    t.view.physicalSize = const Size(402, 874);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+
+    await t.pumpWidget(_app(_FakeAuth()));
+    await t.pumpAndSettle();
+    await _signIn(t, 'right');
+    expect(find.text('Orders'), findsOneWidget);
+
+    ProviderScope.containerOf(
+      t.element(find.byType(AdminApp)),
+    ).read(deniedPermissionsProvider.notifier).deny('ManageOrders');
+    await t.pumpAndSettle();
+
+    expect(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('Orders'),
+      ),
+      findsNothing,
+    );
     expect(find.text('More'), findsOneWidget);
   });
 }

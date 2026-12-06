@@ -18,4 +18,28 @@ void main() {
     expect(authRedirect(AuthStatus.authenticated, '/splash'), '/dashboard');
     expect(authRedirect(AuthStatus.authenticated, '/orders'), isNull);
   });
+
+  test('a denied area is not reachable; the user lands on one that is', () {
+    const denied = {'ManageOrders'};
+    expect(
+      authRedirect(AuthStatus.authenticated, '/orders', denied: denied),
+      '/dashboard',
+    );
+    expect(
+      authRedirect(AuthStatus.authenticated, '/orders/5', denied: denied),
+      '/dashboard',
+    );
+    expect(
+      authRedirect(AuthStatus.authenticated, '/products', denied: denied),
+      isNull,
+    );
+  });
+
+  test('with the dashboard denied, home is the first open area', () {
+    const denied = {'ViewReports'};
+    expect(
+      authRedirect(AuthStatus.authenticated, '/login', denied: denied),
+      '/orders',
+    );
+  });
 }

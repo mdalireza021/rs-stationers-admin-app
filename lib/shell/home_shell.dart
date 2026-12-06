@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/permissions.dart';
 import '../core/ui/theme_mode.dart';
 import '../core/ui/tokens.dart';
 import '../features/auth/presentation/providers/auth_providers.dart';
@@ -13,16 +14,33 @@ class HomeShell extends ConsumerWidget {
   final String location;
   final Widget child;
 
-  AdminArea get _current => adminAreas.firstWhere(
-    (a) => location == a.path || location.startsWith('${a.path}/'),
-    orElse: () => adminAreas.first,
-  );
+  AdminArea get _current => areaForPath(location) ?? adminAreas.first;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final wide = Breakpoints.isWide(context);
     final area = _current;
+    final denied = ref.watch(deniedPermissionsProvider);
+    final areas = allowedAreas(denied);
+    final primary = [
+      for (final p in primaryPaths)
+        if (areas.any((a) => a.path == p)) p,
+    ];
+    ref.listen(deniedPermissionsProvider, (before, now) {
+      final lost = now.difference(before ?? const {});
+      if (lost.isEmpty) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              'Your account cannot use ${lost.join(', ')}. Those sections are hidden.',
+            ),
+          ),
+        );
+    });
     final menu = _Menu(
+      areas: areas,
       selected: area,
       onSelect: (a) {
         if (!wide) Navigator.of(context).maybePop();
@@ -72,37 +90,47 @@ class HomeShell extends ConsumerWidget {
       );
     }
 
-    final idx = primaryPaths.indexOf(area.path);
+    final idx = primary.indexOf(area.path);
     return Scaffold(
       appBar: AppBar(title: Text(area.title), actions: actions),
       drawer: Drawer(child: SafeArea(child: menu)),
       body: child,
-      bottomNavigationBar: Builder(
-        builder: (context) => NavigationBar(
-          selectedIndex: idx == -1 ? 4 : idx,
-          onDestinationSelected: (i) {
-            if (i == 4) {
-              Scaffold.of(context).openDrawer();
-            } else {
-              context.go(primaryPaths[i]);
-            }
-          },
-          destinations: [
-            for (final p in primaryPaths)
-              NavigationDestination(
-                icon: Icon(adminAreas.firstWhere((a) => a.path == p).icon),
-                label: adminAreas.firstWhere((a) => a.path == p).title,
+      bottomNavigationBar: primary.isEmpty
+          ? null
+          : Builder(
+              builder: (context) => NavigationBar(
+                selectedIndex: idx == -1 ? primary.length : idx,
+                onDestinationSelected: (i) {
+                  if (i == primary.length) {
+                    Scaffold.of(context).openDrawer();
+                  } else {
+                    context.go(primary[i]);
+                  }
+                },
+                destinations: [
+                  for (final p in primary)
+                    NavigationDestination(
+                      icon: Icon(areas.firstWhere((a) => a.path == p).icon),
+                      label: areas.firstWhere((a) => a.path == p).title,
+                    ),
+                  const NavigationDestination(
+                    icon: Icon(Icons.menu),
+                    label: 'More',
+                  ),
+                ],
               ),
-            const NavigationDestination(icon: Icon(Icons.menu), label: 'More'),
-          ],
-        ),
-      ),
+            ),
     );
   }
 }
 
 class _Menu extends StatelessWidget {
-  const _Menu({required this.selected, required this.onSelect});
+  const _Menu({
+    required this.areas,
+    required this.selected,
+    required this.onSelect,
+  });
+  final List<AdminArea> areas;
   final AdminArea selected;
   final ValueChanged<AdminArea> onSelect;
 
@@ -130,27 +158,33 @@ class _Menu extends StatelessWidget {
             ],
           ),
         ),
-        for (final g in NavGroup.values) ...[
-          Padding(
-            padding: const EdgeInsets.fromLTRB(Gap.md, Gap.md, Gap.md, Gap.xs),
-            child: Text(
-              g.label.toUpperCase(),
-              style: t.textTheme.labelSmall?.copyWith(
-                color: t.colorScheme.onSurfaceVariant,
-                letterSpacing: 0.8,
+        for (final g in NavGroup.values)
+          if (areas.any((a) => a.group == g)) ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                Gap.md,
+                Gap.md,
+                Gap.md,
+                Gap.xs,
+              ),
+              child: Text(
+                g.label.toUpperCase(),
+                style: t.textTheme.labelSmall?.copyWith(
+                  color: t.colorScheme.onSurfaceVariant,
+                  letterSpacing: 0.8,
+                ),
               ),
             ),
-          ),
-          for (final a in adminAreas.where((a) => a.group == g))
-            ListTile(
-              dense: true,
-              selected: a.path == selected.path,
-              selectedTileColor: t.colorScheme.secondaryContainer,
-              leading: Icon(a.icon),
-              title: Text(a.title),
-              onTap: () => onSelect(a),
-            ),
-        ],
+            for (final a in areas.where((a) => a.group == g))
+              ListTile(
+                dense: true,
+                selected: a.path == selected.path,
+                selectedTileColor: t.colorScheme.secondaryContainer,
+                leading: Icon(a.icon),
+                title: Text(a.title),
+                onTap: () => onSelect(a),
+              ),
+          ],
       ],
     );
   }
