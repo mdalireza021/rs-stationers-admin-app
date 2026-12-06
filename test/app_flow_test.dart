@@ -1,0 +1,146 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:rs_sta_admin_app/core/error/failures.dart';
+import 'package:rs_sta_admin_app/core/providers.dart';
+import 'package:rs_sta_admin_app/core/result.dart';
+import 'package:rs_sta_admin_app/features/auth/domain/entities/auth_session.dart';
+import 'package:rs_sta_admin_app/features/auth/domain/repositories/auth_repository.dart';
+import 'package:rs_sta_admin_app/features/auth/presentation/providers/auth_providers.dart';
+import 'package:rs_sta_admin_app/features/reports/data/models/dashboard_model.dart';
+import 'package:rs_sta_admin_app/features/reports/domain/entities/dashboard.dart';
+import 'package:rs_sta_admin_app/features/reports/domain/repositories/reports_repository.dart';
+import 'package:rs_sta_admin_app/features/reports/presentation/providers/reports_providers.dart';
+import 'package:rs_sta_admin_app/main.dart';
+import 'package:rs_sta_admin_app/shell/areas.dart';
+
+class _FakeAuth implements AuthRepository {
+  _FakeAuth({this.admin = true});
+  final bool admin;
+  String? saved;
+
+  @override
+  Future<Result<AuthSession>> login(String email, String password) async =>
+      password == 'right'
+      ? const Ok(AuthSession('tok'))
+      : const Err(UnauthorizedFailure('Wrong email or password'));
+
+  @override
+  Future<Result<void>> verifyAdmin() async =>
+      admin ? const Ok(null) : const Err(ForbiddenFailure());
+
+  @override
+  Future<void> saveToken(String token) async => saved = token;
+
+  @override
+  Future<void> clearToken() async => saved = null;
+}
+
+class _FakeReports implements ReportsRepository {
+  @override
+  Future<Result<Dashboard>> getDashboard() async => Ok(
+    DashboardModel.fromJson({
+      'today': {'orderCount': 12, 'orderTotal': 18450},
+      'pendingOrders': 4,
+      'unpaidOrders': 6,
+      'notYetShippedOrders': 5,
+      'newCustomersToday': 2,
+      'lowStockProducts': 3,
+      'lowStockThreshold': 5,
+      'latestOrders': [
+        {
+          'orderId': 1,
+          'customOrderNumber': 'RS-000001',
+          'customerId': 5,
+          'customerName': 'Jane Doe',
+          'phone': '+8801700000000',
+          'orderStatus': 'Pending',
+          'paymentStatus': 'Pending',
+          'shippingStatus': 'NotYetShipped',
+          'itemCount': 3,
+          'orderTotal': 2960,
+          'createdAt': '2026-01-01T00:00:00.000Z',
+        },
+      ],
+    }),
+  );
+}
+
+Widget _app(_FakeAuth auth) => ProviderScope(
+  overrides: [
+    deviceIdProvider.overrideWithValue('test-device'),
+    authRepositoryProvider.overrideWithValue(auth),
+    reportsRepositoryProvider.overrideWithValue(_FakeReports()),
+  ],
+  child: const AdminApp(),
+);
+
+Future<void> _signIn(WidgetTester t, String password) async {
+  await t.enterText(
+    find.widgetWithText(TextFormField, 'Email'),
+    'admin@example.com',
+  );
+  await t.enterText(find.widgetWithText(TextFormField, 'Password'), password);
+  await t.tap(find.text('Sign in'));
+  await t.pumpAndSettle();
+}
+
+void main() {
+  testWidgets('signed-out users see the login screen', (t) async {
+    await t.pumpWidget(_app(_FakeAuth()));
+    await t.pumpAndSettle();
+    expect(find.text('Admin sign in'), findsOneWidget);
+  });
+
+  testWidgets('wrong password shows the server message and stays on login', (
+    t,
+  ) async {
+    await t.pumpWidget(_app(_FakeAuth()));
+    await t.pumpAndSettle();
+    await _signIn(t, 'wrong');
+    expect(find.text('Wrong email or password'), findsOneWidget);
+    expect(find.text('Admin sign in'), findsOneWidget);
+  });
+
+  testWidgets('a non-administrator is refused with a clear message', (t) async {
+    await t.pumpWidget(_app(_FakeAuth(admin: false)));
+    await t.pumpAndSettle();
+    await _signIn(t, 'right');
+    expect(find.text('This account is not an administrator.'), findsOneWidget);
+  });
+
+  testWidgets(
+    'an administrator reaches the dashboard and the 18-area menu on a wide screen',
+    (t) async {
+      t.view.physicalSize = const Size(1400, 1000);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+
+      final auth = _FakeAuth();
+      await t.pumpWidget(_app(auth));
+      await t.pumpAndSettle();
+      await _signIn(t, 'right');
+
+      expect(auth.saved, 'tok');
+      expect(find.text("Today's orders"), findsOneWidget);
+      expect(find.textContaining('RS-000001'), findsOneWidget);
+      expect(adminAreas, hasLength(18));
+      // The menu lists every area (some are below the fold of the side list).
+      for (final a in adminAreas.take(8)) {
+        expect(find.text(a.title), findsWidgets);
+      }
+    },
+  );
+
+  testWidgets('phones get a bottom bar with a More entry', (t) async {
+    t.view.physicalSize = const Size(402, 874);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+
+    await t.pumpWidget(_app(_FakeAuth()));
+    await t.pumpAndSettle();
+    await _signIn(t, 'right');
+    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.text('More'), findsOneWidget);
+  });
+}

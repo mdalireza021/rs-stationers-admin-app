@@ -1,0 +1,203 @@
+import 'package:flutter/material.dart';
+
+import '../features/activity_log/presentation/screens/activity_log_screen.dart';
+import '../features/categories/presentation/screens/categories_screen.dart';
+import '../features/current_carts/presentation/screens/current_carts_screen.dart';
+import '../features/customers/presentation/screens/customers_screen.dart';
+import '../features/directory/presentation/screens/directory_screen.dart';
+import '../features/discounts/presentation/screens/discounts_screen.dart';
+import '../features/home_sliders/presentation/screens/home_sliders_screen.dart';
+import '../features/maintenance/presentation/screens/maintenance_screen.dart';
+import '../features/manufacturers/presentation/screens/manufacturers_screen.dart';
+import '../features/message_queue/presentation/screens/message_queue_screen.dart';
+import '../features/message_templates/presentation/screens/message_templates_screen.dart';
+import '../features/orders/presentation/screens/orders_screen.dart';
+import '../features/pictures/presentation/screens/pictures_screen.dart';
+import '../features/products/presentation/screens/products_screen.dart';
+import '../features/reports/presentation/screens/dashboard_screen.dart';
+import '../features/settings/presentation/screens/settings_screen.dart';
+import '../features/shipping/presentation/screens/shipping_screen.dart';
+import '../features/topics/presentation/screens/topics_screen.dart';
+
+enum NavGroup {
+  overview('Overview'),
+  sales('Sales'),
+  catalog('Catalog'),
+  customers('Customers'),
+  content('Content'),
+  store('Store setup'),
+  system('System');
+
+  const NavGroup(this.label);
+  final String label;
+}
+
+/// One section of the admin app: its route, menu entry and the API permission it needs.
+class AdminArea {
+  const AdminArea(
+    this.path,
+    this.title,
+    this.icon,
+    this.group,
+    this.permission,
+    this.builder,
+  );
+  final String path;
+  final String title;
+  final IconData icon;
+  final NavGroup group;
+  final String permission;
+  final WidgetBuilder builder;
+}
+
+/// All 18 areas of the admin API. Administrators hold every permission today;
+/// [permission] is kept so the menu can be filtered when roles get narrower.
+final adminAreas = <AdminArea>[
+  AdminArea(
+    '/dashboard',
+    'Dashboard',
+    Icons.space_dashboard_outlined,
+    NavGroup.overview,
+    'ViewReports',
+    (_) => const DashboardScreen(),
+  ),
+  AdminArea(
+    '/orders',
+    'Orders',
+    Icons.receipt_long_outlined,
+    NavGroup.sales,
+    'ManageOrders',
+    (_) => const OrdersScreen(),
+  ),
+  AdminArea(
+    '/carts',
+    'Current carts',
+    Icons.shopping_cart_outlined,
+    NavGroup.sales,
+    'ManageCurrentCarts',
+    (_) => const CurrentCartsScreen(),
+  ),
+  AdminArea(
+    '/discounts',
+    'Discounts',
+    Icons.sell_outlined,
+    NavGroup.sales,
+    'ManageDiscounts',
+    (_) => const DiscountsScreen(),
+  ),
+  AdminArea(
+    '/products',
+    'Products',
+    Icons.inventory_2_outlined,
+    NavGroup.catalog,
+    'ManageCatalog',
+    (_) => const ProductsScreen(),
+  ),
+  AdminArea(
+    '/categories',
+    'Categories',
+    Icons.category_outlined,
+    NavGroup.catalog,
+    'ManageCatalog',
+    (_) => const CategoriesScreen(),
+  ),
+  AdminArea(
+    '/manufacturers',
+    'Brands',
+    Icons.workspace_premium_outlined,
+    NavGroup.catalog,
+    'ManageCatalog',
+    (_) => const ManufacturersScreen(),
+  ),
+  AdminArea(
+    '/pictures',
+    'Pictures',
+    Icons.photo_library_outlined,
+    NavGroup.catalog,
+    'ManageCatalog',
+    (_) => const PicturesScreen(),
+  ),
+  AdminArea(
+    '/customers',
+    'Customers',
+    Icons.people_outline,
+    NavGroup.customers,
+    'ManageCustomers',
+    (_) => const CustomersScreen(),
+  ),
+  AdminArea(
+    '/sliders',
+    'Home sliders',
+    Icons.view_carousel_outlined,
+    NavGroup.content,
+    'ManageContent',
+    (_) => const HomeSlidersScreen(),
+  ),
+  AdminArea(
+    '/topics',
+    'Topics',
+    Icons.article_outlined,
+    NavGroup.content,
+    'ManageContent',
+    (_) => const TopicsScreen(),
+  ),
+  AdminArea(
+    '/templates',
+    'Message templates',
+    Icons.mark_email_read_outlined,
+    NavGroup.content,
+    'ManageMessageTemplates',
+    (_) => const MessageTemplatesScreen(),
+  ),
+  AdminArea(
+    '/shipping',
+    'Shipping',
+    Icons.local_shipping_outlined,
+    NavGroup.store,
+    'ManageShipping',
+    (_) => const ShippingScreen(),
+  ),
+  AdminArea(
+    '/directory',
+    'Districts & cities',
+    Icons.map_outlined,
+    NavGroup.store,
+    'ManageDirectory',
+    (_) => const DirectoryScreen(),
+  ),
+  AdminArea(
+    '/settings',
+    'Settings',
+    Icons.settings_outlined,
+    NavGroup.store,
+    'ManageSettings',
+    (_) => const SettingsScreen(),
+  ),
+  AdminArea(
+    '/emails',
+    'Message queue',
+    Icons.outbox_outlined,
+    NavGroup.system,
+    'ManageMessageQueue',
+    (_) => const MessageQueueScreen(),
+  ),
+  AdminArea(
+    '/activity',
+    'Activity log',
+    Icons.history,
+    NavGroup.system,
+    'ManageActivityLog',
+    (_) => const ActivityLogScreen(),
+  ),
+  AdminArea(
+    '/maintenance',
+    'Maintenance',
+    Icons.build_outlined,
+    NavGroup.system,
+    'ManageMaintenance',
+    (_) => const MaintenanceScreen(),
+  ),
+];
+
+/// The four areas pinned to the bottom bar on phones.
+const primaryPaths = ['/dashboard', '/orders', '/products', '/customers'];
