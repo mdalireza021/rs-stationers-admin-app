@@ -41,6 +41,8 @@ String? authRedirect(
   }
 }
 
+final _rootKey = GlobalKey<NavigatorState>(debugLabel: 'root');
+
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier<int>(0);
   ref.listen(authControllerProvider, (_, _) => refresh.value++);
@@ -48,6 +50,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   ref.onDispose(refresh.dispose);
 
   return GoRouter(
+    navigatorKey: _rootKey,
     initialLocation: '/splash',
     refreshListenable: refresh,
     redirect: (context, state) => authRedirect(
@@ -58,68 +61,70 @@ final routerProvider = Provider<GoRouter>((ref) {
     routes: [
       GoRoute(path: '/splash', builder: (_, _) => const SplashScreen()),
       GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
+      GoRoute(
+        path: '/orders/:id',
+        parentNavigatorKey: _rootKey,
+        pageBuilder: (context, state) => MaterialPage(
+          key: state.pageKey,
+          child: OrderDetailScreen(
+            orderId: int.tryParse(state.pathParameters['id'] ?? '') ?? 0,
+          ),
+        ),
+      ),
+      GoRoute(
+        path: '/manufacturers/new',
+        parentNavigatorKey: _rootKey,
+        pageBuilder: (context, state) => MaterialPage(
+          key: state.pageKey,
+          child: const ManufacturerFormScreen(),
+        ),
+      ),
+      GoRoute(
+        path: '/manufacturers/:id',
+        parentNavigatorKey: _rootKey,
+        pageBuilder: (context, state) => MaterialPage(
+          key: state.pageKey,
+          child: ManufacturerFormScreen(
+            manufacturerId: int.tryParse(state.pathParameters['id'] ?? '') ?? 0,
+          ),
+        ),
+      ),
+      GoRoute(
+        path: '/categories/new',
+        parentNavigatorKey: _rootKey,
+        pageBuilder: (context, state) =>
+            MaterialPage(key: state.pageKey, child: const CategoryFormScreen()),
+      ),
+      GoRoute(
+        path: '/categories/:id',
+        parentNavigatorKey: _rootKey,
+        pageBuilder: (context, state) => MaterialPage(
+          key: state.pageKey,
+          child: CategoryFormScreen(
+            categoryId: int.tryParse(state.pathParameters['id'] ?? '') ?? 0,
+          ),
+        ),
+      ),
+      GoRoute(
+        path: '/products/new',
+        parentNavigatorKey: _rootKey,
+        pageBuilder: (context, state) =>
+            MaterialPage(key: state.pageKey, child: const ProductFormScreen()),
+      ),
+      GoRoute(
+        path: '/products/:id',
+        parentNavigatorKey: _rootKey,
+        pageBuilder: (context, state) => MaterialPage(
+          key: state.pageKey,
+          child: ProductFormScreen(
+            productId: int.tryParse(state.pathParameters['id'] ?? '') ?? 0,
+          ),
+        ),
+      ),
       ShellRoute(
         builder: (context, state, child) =>
             HomeShell(location: state.matchedLocation, child: child),
         routes: [
-          GoRoute(
-            path: '/orders/:id',
-            pageBuilder: (context, state) => MaterialPage(
-              key: state.pageKey,
-              child: OrderDetailScreen(
-                orderId: int.tryParse(state.pathParameters['id'] ?? '') ?? 0,
-              ),
-            ),
-          ),
-          GoRoute(
-            path: '/manufacturers/new',
-            pageBuilder: (context, state) => MaterialPage(
-              key: state.pageKey,
-              child: const ManufacturerFormScreen(),
-            ),
-          ),
-          GoRoute(
-            path: '/manufacturers/:id',
-            pageBuilder: (context, state) => MaterialPage(
-              key: state.pageKey,
-              child: ManufacturerFormScreen(
-                manufacturerId:
-                    int.tryParse(state.pathParameters['id'] ?? '') ?? 0,
-              ),
-            ),
-          ),
-          GoRoute(
-            path: '/categories/new',
-            pageBuilder: (context, state) => MaterialPage(
-              key: state.pageKey,
-              child: const CategoryFormScreen(),
-            ),
-          ),
-          GoRoute(
-            path: '/categories/:id',
-            pageBuilder: (context, state) => MaterialPage(
-              key: state.pageKey,
-              child: CategoryFormScreen(
-                categoryId: int.tryParse(state.pathParameters['id'] ?? '') ?? 0,
-              ),
-            ),
-          ),
-          GoRoute(
-            path: '/products/new',
-            pageBuilder: (context, state) => MaterialPage(
-              key: state.pageKey,
-              child: const ProductFormScreen(),
-            ),
-          ),
-          GoRoute(
-            path: '/products/:id',
-            pageBuilder: (context, state) => MaterialPage(
-              key: state.pageKey,
-              child: ProductFormScreen(
-                productId: int.tryParse(state.pathParameters['id'] ?? '') ?? 0,
-              ),
-            ),
-          ),
           for (final a in adminAreas)
             GoRoute(
               path: a.path,
