@@ -21,6 +21,13 @@ DioException _error(
 }
 
 void main() {
+  test('non-network errors never expose raw exception text', () {
+    final f = mapError(TypeError());
+    expect(f, isA<ServerFailure>());
+    expect(f.message, 'Unexpected response from the server.');
+    expect(f.message, isNot(contains('type')));
+  });
+
   test('unwrap returns data from the envelope', () {
     final res = Response(
       requestOptions: RequestOptions(path: '/x'),

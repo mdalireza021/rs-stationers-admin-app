@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 
 import '../config.dart';
 import '../error/failures.dart';
@@ -55,7 +56,12 @@ dynamic unwrap(Response<dynamic> response) {
 /// Maps a transport error to a [Failure], reading the admin or mobile error envelope.
 Failure mapError(Object error) {
   if (error is Failure) return error;
-  if (error is! DioException) return ServerFailure(error.toString());
+  if (error is! DioException) {
+    // Parsing/programming errors must not reach users as raw exception text.
+    return ServerFailure('Unexpected response from the server.', [
+      if (kDebugMode) error.toString(),
+    ]);
+  }
   final res = error.response;
   if (res == null) {
     return error.type == DioExceptionType.cancel

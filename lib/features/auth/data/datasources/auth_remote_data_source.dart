@@ -1,5 +1,7 @@
 import 'package:dio/dio.dart';
 
+import '../../../../core/error/failures.dart';
+
 class AuthRemoteDataSource {
   AuthRemoteDataSource(this._dio);
   final Dio _dio;
@@ -22,7 +24,7 @@ class AuthRemoteDataSource {
     );
     final token = (res.data as Map)['Data']?['Token'];
     if (token is! String || token.isEmpty) {
-      throw StateError('The server did not return a token.');
+      throw const ServerFailure('The server did not return a token.');
     }
     return token;
   }
