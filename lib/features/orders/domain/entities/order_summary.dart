@@ -1,0 +1,29 @@
+class OrderSummary {
+  const OrderSummary({
+    required this.orderId,
+    required this.customOrderNumber,
+    required this.customerId,
+    required this.customerName,
+    required this.customerEmail,
+    required this.phone,
+    required this.orderStatus,
+    required this.paymentStatus,
+    required this.shippingStatus,
+    required this.itemCount,
+    required this.orderTotal,
+    required this.createdAt,
+  });
+
+  final int orderId;
+  final String customOrderNumber;
+  final int? customerId;
+  final String customerName;
+  final String? customerEmail;
+  final String phone;
+  final String orderStatus;
+  final String paymentStatus;
+  final String shippingStatus;
+  final int itemCount;
+  final double orderTotal;
+  final DateTime? createdAt;
+}

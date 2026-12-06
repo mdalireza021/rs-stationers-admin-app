@@ -1,0 +1,21 @@
+import 'package:dio/dio.dart';
+
+import '../../../../core/api/api_client.dart';
+import '../../../../core/api/paged.dart';
+import '../models/customer_summary_model.dart';
+
+class CustomersRemoteDataSource {
+  CustomersRemoteDataSource(this._dio);
+  final Dio _dio;
+
+  Future<Paged<CustomerSummaryModel>> getCustomers(ListParams params) async {
+    final res = await _dio.get(
+      '/admin/customers',
+      queryParameters: params.toQuery(),
+    );
+    return Paged.fromJson(
+      unwrap(res) as Map<String, dynamic>,
+      CustomerSummaryModel.fromJson,
+    );
+  }
+}
