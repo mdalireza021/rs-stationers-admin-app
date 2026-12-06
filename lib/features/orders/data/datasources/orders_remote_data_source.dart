@@ -2,7 +2,9 @@ import 'package:dio/dio.dart';
 
 import '../../../../core/api/api_client.dart';
 import '../../../../core/api/paged.dart';
+import '../models/order_detail_model.dart';
 import '../models/order_summary_model.dart';
+import '../../domain/entities/order_detail.dart';
 
 class OrdersRemoteDataSource {
   OrdersRemoteDataSource(this._dio);
@@ -18,4 +20,28 @@ class OrdersRemoteDataSource {
       OrderSummaryModel.fromJson,
     );
   }
+
+  Future<OrderDetail> getOrder(int id) async => orderDetailFromJson(
+    unwrap(await _dio.get('/admin/orders/$id')) as Map<String, dynamic>,
+  );
+
+  Future<OrderDetail> runAction(int id, OrderAction action) async =>
+      orderDetailFromJson(
+        unwrap(await _dio.post('/admin/orders/$id/${action.path}'))
+            as Map<String, dynamic>,
+      );
+
+  Future<OrderDetail> addNote(
+    int id,
+    String note,
+    bool displayToCustomer,
+  ) async => orderDetailFromJson(
+    unwrap(
+          await _dio.post(
+            '/admin/orders/$id/notes',
+            data: {'note': note, 'displayToCustomer': displayToCustomer},
+          ),
+        )
+        as Map<String, dynamic>,
+  );
 }

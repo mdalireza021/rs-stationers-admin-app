@@ -4,6 +4,7 @@ import 'package:rs_sta_admin_app/core/api/paged.dart';
 import 'package:rs_sta_admin_app/core/error/failures.dart';
 import 'package:rs_sta_admin_app/core/result.dart';
 import 'package:rs_sta_admin_app/features/orders/data/models/order_summary_model.dart';
+import 'package:rs_sta_admin_app/features/orders/domain/entities/order_detail.dart';
 import 'package:rs_sta_admin_app/features/orders/domain/entities/order_summary.dart';
 import 'package:rs_sta_admin_app/features/orders/domain/repositories/orders_repository.dart';
 import 'package:rs_sta_admin_app/features/orders/domain/usecases/get_orders.dart';
@@ -34,6 +35,20 @@ class _FakeRepo implements OrdersRepository {
     calls.add(params);
     return pages[params.page]!;
   }
+
+  @override
+  Future<Result<OrderDetail>> getOrder(int id) => throw UnimplementedError();
+
+  @override
+  Future<Result<OrderDetail>> runAction(int id, OrderAction action) =>
+      throw UnimplementedError();
+
+  @override
+  Future<Result<OrderDetail>> addNote(
+    int id,
+    String note, {
+    required bool displayToCustomer,
+  }) => throw UnimplementedError();
 }
 
 Paged<OrderSummary> _page(int n, List<int> ids, int totalPages) => Paged(

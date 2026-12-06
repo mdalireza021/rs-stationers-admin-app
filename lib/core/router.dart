@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../features/auth/presentation/providers/auth_providers.dart';
 import '../features/auth/presentation/screens/login_screen.dart';
 import '../features/auth/presentation/screens/splash_screen.dart';
+import '../features/orders/presentation/screens/order_detail_screen.dart';
 import '../shell/areas.dart';
 import '../shell/home_shell.dart';
 
@@ -41,6 +42,15 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state, child) =>
             HomeShell(location: state.matchedLocation, child: child),
         routes: [
+          GoRoute(
+            path: '/orders/:id',
+            pageBuilder: (context, state) => MaterialPage(
+              key: state.pageKey,
+              child: OrderDetailScreen(
+                orderId: int.tryParse(state.pathParameters['id'] ?? '') ?? 0,
+              ),
+            ),
+          ),
           for (final a in adminAreas)
             GoRoute(
               path: a.path,

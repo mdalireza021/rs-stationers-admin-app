@@ -1,0 +1,79 @@
+import '../../../../core/format.dart';
+import '../../domain/entities/order_detail.dart';
+
+double _d(dynamic v) => (v as num?)?.toDouble() ?? 0;
+
+OrderAddress _address(Map<String, dynamic> j) {
+  String? s(String k) {
+    final v = j[k] as String?;
+    return v == null || v.trim().isEmpty ? null : v.trim();
+  }
+
+  return OrderAddress(
+    name: '${s('firstName') ?? ''} ${s('lastName') ?? ''}'.trim(),
+    email: s('email'),
+    phone: s('phone') ?? '',
+    lines: [
+      ?s('streetAddress'),
+      ?s('area'),
+      [s('cityName'), s('districtName')].whereType<String>().join(', '),
+      ?s('zipPostalCode'),
+    ].where((l) => l.isNotEmpty).toList(),
+  );
+}
+
+OrderDetail orderDetailFromJson(Map<String, dynamic> j) => OrderDetail(
+  orderId: (j['orderId'] as num).toInt(),
+  customOrderNumber: j['customOrderNumber'] as String,
+  customerId: (j['customerId'] as num?)?.toInt(),
+  customerEmail: j['customerEmail'] as String?,
+  orderStatus: j['orderStatus'] as String,
+  paymentStatus: j['paymentStatus'] as String,
+  shippingStatus: j['shippingStatus'] as String,
+  paymentMethodName: (j['paymentMethodName'] as String?) ?? '',
+  shippingMethodName: (j['shippingMethodName'] as String?) ?? '',
+  shippingAddress: _address(j['shippingAddress'] as Map<String, dynamic>),
+  billingAddress: _address(j['billingAddress'] as Map<String, dynamic>),
+  items: [
+    for (final i
+        in (j['items'] as List? ?? const []).cast<Map<String, dynamic>>())
+      OrderLine(
+        productId: (i['productId'] as num).toInt(),
+        productName: i['productName'] as String,
+        sku: i['sku'] as String?,
+        attributeInfo: (i['attributeInfo'] as String?) ?? '',
+        quantity: (i['quantity'] as num).toInt(),
+        unitPrice: _d(i['unitPrice']),
+        subTotal: _d(i['subTotal']),
+        discount: _d(i['discount']),
+      ),
+  ],
+  orderSubtotal: _d(j['orderSubtotal']),
+  orderSubTotalDiscount: _d(j['orderSubTotalDiscount']),
+  orderShipping: _d(j['orderShipping']),
+  paymentMethodAdditionalFee: _d(j['paymentMethodAdditionalFee']),
+  orderDiscount: _d(j['orderDiscount']),
+  orderTotal: _d(j['orderTotal']),
+  discounts: [
+    for (final d
+        in (j['discounts'] as List? ?? const []).cast<Map<String, dynamic>>())
+      OrderDiscount(
+        name: d['name'] as String,
+        couponCode: d['couponCode'] as String?,
+        amount: _d(d['amount']),
+      ),
+  ],
+  customerNote: j['customerNote'] as String?,
+  notes: [
+    for (final n
+        in (j['notes'] as List? ?? const []).cast<Map<String, dynamic>>())
+      OrderNote(
+        note: n['note'] as String,
+        displayToCustomer: (n['displayToCustomer'] as bool?) ?? false,
+        createdAt: parseDate(n['createdAt']),
+      ),
+  ],
+  createdAt: parseDate(j['createdAt']),
+  updatedAt: parseDate(j['updatedAt']),
+  editable: (j['editable'] as bool?) ?? false,
+);

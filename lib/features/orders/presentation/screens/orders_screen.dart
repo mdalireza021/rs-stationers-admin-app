@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../core/format.dart';
 import '../../../../core/ui/paged_list.dart';
@@ -41,6 +42,7 @@ class OrdersScreen extends StatelessWidget {
         ),
       ],
       itemBuilder: (context, item) => ListCard(
+        onTap: () => context.push('/orders/${item.orderId}'),
         title: '${item.customOrderNumber} · ${item.customerName}',
         subtitle:
             '${formatTaka(item.orderTotal)} · ${item.itemCount} items · ${formatDhakaDateTime(item.createdAt)}',
