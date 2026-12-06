@@ -1,0 +1,98 @@
+import 'package:dio/dio.dart';
+
+import '../config.dart';
+import '../error/failures.dart';
+
+/// Builds the Dio instance every remote data source shares.
+///
+/// Adds the `deviceId` header to every request and the raw `Token` header
+/// (no `Bearer` prefix) when signed in.
+Dio buildDio({
+  required String Function() deviceId,
+  required String? Function() token,
+  required void Function() onUnauthorized,
+}) {
+  final dio = Dio(
+    BaseOptions(
+      baseUrl: AppConfig.baseUrl,
+      connectTimeout: const Duration(seconds: 15),
+      receiveTimeout: const Duration(seconds: 30),
+      contentType: Headers.jsonContentType,
+      validateStatus: (s) => s != null && s >= 200 && s < 300,
+    ),
+  );
+  dio.interceptors.add(
+    InterceptorsWrapper(
+      onRequest: (options, handler) {
+        options.headers['deviceId'] = deviceId();
+        final t = token();
+        if (t != null) {
+          options.headers['Token'] = t;
+        }
+        handler.next(options);
+      },
+      onError: (e, handler) {
+        final isLogin = e.requestOptions.path.contains('/customer/login');
+        if (e.response?.statusCode == 401 && !isLogin) {
+          onUnauthorized();
+        }
+        handler.next(e);
+      },
+    ),
+  );
+  return dio;
+}
+
+/// Unwraps `{success, message, data}` and returns `data`.
+dynamic unwrap(Response<dynamic> response) {
+  final body = response.data;
+  if (body is Map<String, dynamic> && body.containsKey('data')) {
+    return body['data'];
+  }
+  return body;
+}
+
+/// Maps a transport error to a [Failure], reading the admin or mobile error envelope.
+Failure mapError(Object error) {
+  if (error is Failure) return error;
+  if (error is! DioException) return ServerFailure(error.toString());
+  final res = error.response;
+  if (res == null) {
+    return error.type == DioExceptionType.cancel
+        ? const ServerFailure('Cancelled')
+        : const NetworkFailure();
+  }
+  final body = res.data;
+  var message = 'Request failed (${res.statusCode}).';
+  var details = <String>[];
+  if (body is Map) {
+    message = (body['message'] ?? body['Message'] ?? message).toString();
+    final list = body['errors'] ?? body['ErrorList'];
+    if (list is List) {
+      details = list
+          .map((e) => e.toString())
+          .where((e) => e != message)
+          .toList();
+    }
+  }
+  switch (res.statusCode) {
+    case 400:
+      return ValidationFailure(message, details);
+    case 401:
+      return UnauthorizedFailure(message, details);
+    case 403:
+      return ForbiddenFailure(message, details);
+    case 404:
+      return NotFoundFailure(message, details);
+    case 409:
+      return ConflictFailure(message, details);
+    case 429:
+      final retry = int.tryParse(res.headers.value('retry-after') ?? '');
+      return RateLimitFailure(
+        retry == null ? message : '$message Try again in $retry seconds.',
+        retryAfterSeconds: retry,
+      );
+    default:
+      return ServerFailure(message, details);
+  }
+}
