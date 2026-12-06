@@ -252,3 +252,36 @@ Future<bool> confirmDialog(
   );
   return r ?? false;
 }
+
+/// A save failure listed above a form: the message and each server reason.
+class FailureBanner extends StatelessWidget {
+  const FailureBanner(this.failure, {super.key});
+  final Failure failure;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Theme.of(context).colorScheme;
+    return Container(
+      margin: const EdgeInsets.only(bottom: Gap.md),
+      padding: const EdgeInsets.all(Gap.md),
+      decoration: BoxDecoration(
+        color: s.errorContainer,
+        borderRadius: BorderRadius.circular(Radii.md),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            failure.message,
+            style: TextStyle(
+              color: s.onErrorContainer,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          for (final d in failure.details)
+            Text('• $d', style: TextStyle(color: s.onErrorContainer)),
+        ],
+      ),
+    );
+  }
+}
