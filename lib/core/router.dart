@@ -1,0 +1,58 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../features/auth/presentation/providers/auth_providers.dart';
+import '../features/auth/presentation/screens/login_screen.dart';
+import '../features/auth/presentation/screens/splash_screen.dart';
+import '../shell/areas.dart';
+import '../shell/home_shell.dart';
+
+/// Where the router sends the user for a given auth state; null means stay.
+String? authRedirect(AuthStatus status, String location) {
+  final onAuthPage = location == '/login' || location == '/splash';
+  switch (status) {
+    case AuthStatus.checking:
+      return location == '/splash' ? null : '/splash';
+    case AuthStatus.unauthenticated:
+      return location == '/login' ? null : '/login';
+    case AuthStatus.authenticated:
+      if (onAuthPage || location == '/') return '/dashboard';
+      return null;
+  }
+}
+
+final routerProvider = Provider<GoRouter>((ref) {
+  final refresh = ValueNotifier<int>(0);
+  ref.listen(authControllerProvider, (_, _) => refresh.value++);
+  ref.onDispose(refresh.dispose);
+
+  return GoRouter(
+    initialLocation: '/splash',
+    refreshListenable: refresh,
+    redirect: (context, state) => authRedirect(
+      ref.read(authControllerProvider).status,
+      state.matchedLocation,
+    ),
+    routes: [
+      GoRoute(path: '/splash', builder: (_, _) => const SplashScreen()),
+      GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
+      ShellRoute(
+        builder: (context, state, child) =>
+            HomeShell(location: state.matchedLocation, child: child),
+        routes: [
+          for (final a in adminAreas)
+            GoRoute(
+              path: a.path,
+              pageBuilder: (context, state) => NoTransitionPage(
+                key: state.pageKey,
+                child: a.builder(context),
+              ),
+            ),
+        ],
+      ),
+    ],
+    errorBuilder: (context, state) =>
+        Scaffold(body: Center(child: Text('Page not found: ${state.uri}'))),
+  );
+});

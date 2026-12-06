@@ -1,0 +1,32 @@
+import 'package:dio/dio.dart';
+
+class AuthRemoteDataSource {
+  AuthRemoteDataSource(this._dio);
+  final Dio _dio;
+
+  /// `POST /customer/login`; the mobile envelope is `{Data, Message, ErrorList}`.
+  Future<String> login(String email, String password) async {
+    final res = await _dio.post(
+      '/customer/login',
+      data: {
+        'Data': {
+          'Phone': null,
+          'Otp': null,
+          'ChoosenEmail': null,
+          'Email': email,
+          'PhoneEnabled': false,
+          'Password': password,
+          'RememberMe': false,
+        },
+      },
+    );
+    final token = (res.data as Map)['Data']?['Token'];
+    if (token is! String || token.isEmpty) {
+      throw StateError('The server did not return a token.');
+    }
+    return token;
+  }
+
+  /// 200 means the account is an administrator, 403 means it is not.
+  Future<void> probeAdmin() => _dio.get('/admin/reports/dashboard');
+}
