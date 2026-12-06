@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../core/ui/paged_list.dart';
 import '../../../../core/ui/widgets.dart';
@@ -10,15 +11,24 @@ class ManufacturersScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SimpleListScreen<ManufacturerSummary>(
-      provider: manufacturersListProvider,
-      itemBuilder: (context, item) => ListCard(
-        title: item.name,
-        subtitle: '/${item.seName}',
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => context.push('/manufacturers/new'),
+        icon: const Icon(Icons.add),
+        label: const Text('New brand'),
+      ),
+      body: SimpleListScreen<ManufacturerSummary>(
+        provider: manufacturersListProvider,
+        itemBuilder: (context, item) => ListCard(
+          onTap: () => context.push('/manufacturers/${item.manufacturerId}'),
+          title: item.name,
+          subtitle: '/${item.seName}',
 
-        trailing: StatusBadge(
-          item.published ? 'Published' : 'Hidden',
-          tone: item.published ? BadgeTone.success : BadgeTone.neutral,
+          trailing: StatusBadge(
+            item.published ? 'Published' : 'Hidden',
+            tone: item.published ? BadgeTone.success : BadgeTone.neutral,
+          ),
         ),
       ),
     );

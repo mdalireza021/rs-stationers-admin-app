@@ -7,6 +7,7 @@ import 'permissions.dart';
 import '../features/auth/presentation/screens/login_screen.dart';
 import '../features/auth/presentation/screens/splash_screen.dart';
 import '../features/categories/presentation/screens/category_form_screen.dart';
+import '../features/manufacturers/presentation/screens/manufacturer_form_screen.dart';
 import '../features/orders/presentation/screens/order_detail_screen.dart';
 import '../features/products/presentation/screens/product_form_screen.dart';
 import '../shell/areas.dart';
@@ -67,6 +68,23 @@ final routerProvider = Provider<GoRouter>((ref) {
               key: state.pageKey,
               child: OrderDetailScreen(
                 orderId: int.tryParse(state.pathParameters['id'] ?? '') ?? 0,
+              ),
+            ),
+          ),
+          GoRoute(
+            path: '/manufacturers/new',
+            pageBuilder: (context, state) => MaterialPage(
+              key: state.pageKey,
+              child: const ManufacturerFormScreen(),
+            ),
+          ),
+          GoRoute(
+            path: '/manufacturers/:id',
+            pageBuilder: (context, state) => MaterialPage(
+              key: state.pageKey,
+              child: ManufacturerFormScreen(
+                manufacturerId:
+                    int.tryParse(state.pathParameters['id'] ?? '') ?? 0,
               ),
             ),
           ),
