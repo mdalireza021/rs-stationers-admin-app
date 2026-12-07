@@ -11,6 +11,7 @@ import '../features/maintenance/presentation/screens/maintenance_screen.dart';
 import '../features/manufacturers/presentation/screens/manufacturers_screen.dart';
 import '../features/message_queue/presentation/screens/message_queue_screen.dart';
 import '../features/message_templates/presentation/screens/message_templates_screen.dart';
+import '../features/mobile_config/presentation/screens/mobile_config_screen.dart';
 import '../features/orders/presentation/screens/orders_screen.dart';
 import '../features/pictures/presentation/screens/pictures_screen.dart';
 import '../features/products/presentation/screens/products_screen.dart';
@@ -25,6 +26,7 @@ enum NavGroup {
   catalog('Catalog'),
   customers('Customers'),
   content('Content'),
+  mobileApi('Mobile API'),
   store('Store setup'),
   system('System');
 
@@ -50,7 +52,7 @@ class AdminArea {
   final WidgetBuilder builder;
 }
 
-/// All 18 areas of the admin API. Administrators hold every permission today;
+/// All 19 areas of the admin API. Administrators hold every permission today;
 /// areas whose [AdminArea.permission] the server refuses are hidden (see
 /// `core/permissions.dart`).
 final adminAreas = <AdminArea>[
@@ -149,6 +151,14 @@ final adminAreas = <AdminArea>[
     NavGroup.content,
     'ManageMessageTemplates',
     (_) => const MessageTemplatesScreen(),
+  ),
+  AdminArea(
+    '/mobile-config',
+    'Configuration',
+    Icons.phonelink_setup_outlined,
+    NavGroup.mobileApi,
+    'ManageMobileApiConfiguration',
+    (_) => const MobileConfigScreen(),
   ),
   AdminArea(
     '/shipping',
