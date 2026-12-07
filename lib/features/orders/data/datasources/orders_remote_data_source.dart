@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 
 import '../../../../core/api/api_client.dart';
+import '../../../../core/api/endpoints.dart';
 import '../../../../core/api/paged.dart';
 import '../models/order_detail_model.dart';
 import '../models/order_summary_model.dart';
@@ -12,7 +13,7 @@ class OrdersRemoteDataSource {
 
   Future<Paged<OrderSummaryModel>> getOrders(ListParams params) async {
     final res = await _dio.get(
-      '/admin/orders',
+      Endpoints.orders,
       queryParameters: params.toQuery(),
     );
     return Paged.fromJson(
@@ -22,12 +23,12 @@ class OrdersRemoteDataSource {
   }
 
   Future<OrderDetail> getOrder(int id) async => orderDetailFromJson(
-    unwrap(await _dio.get('/admin/orders/$id')) as Map<String, dynamic>,
+    unwrap(await _dio.get(Endpoints.order(id))) as Map<String, dynamic>,
   );
 
   Future<OrderDetail> runAction(int id, OrderAction action) async =>
       orderDetailFromJson(
-        unwrap(await _dio.post('/admin/orders/$id/${action.path}'))
+        unwrap(await _dio.post(Endpoints.orderAction(id, action.path)))
             as Map<String, dynamic>,
       );
 
@@ -38,7 +39,7 @@ class OrdersRemoteDataSource {
   ) async => orderDetailFromJson(
     unwrap(
           await _dio.post(
-            '/admin/orders/$id/notes',
+            Endpoints.orderNotes(id),
             data: {'note': note, 'displayToCustomer': displayToCustomer},
           ),
         )

@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 
 import '../../../../core/api/api_client.dart';
+import '../../../../core/api/endpoints.dart';
 import '../models/store_settings_model.dart';
 
 class SettingsRemoteDataSource {
@@ -8,7 +9,7 @@ class SettingsRemoteDataSource {
   final Dio _dio;
 
   Future<StoreSettingsModel> getSettings() async {
-    final res = await _dio.get('/admin/settings');
+    final res = await _dio.get(Endpoints.settings);
     return StoreSettingsModel.fromJson(unwrap(res) as Map<String, dynamic>);
   }
 }

@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 
+import '../../../../core/api/endpoints.dart';
 import '../../../../core/error/failures.dart';
 
 class AuthRemoteDataSource {
@@ -9,7 +10,7 @@ class AuthRemoteDataSource {
   /// `POST /customer/login`; the mobile envelope is `{Data, Message, ErrorList}`.
   Future<String> login(String email, String password) async {
     final res = await _dio.post(
-      '/customer/login',
+      Endpoints.login,
       data: {
         'Data': {
           'Phone': null,
@@ -30,5 +31,5 @@ class AuthRemoteDataSource {
   }
 
   /// 200 means the account is an administrator, 403 means it is not.
-  Future<void> probeAdmin() => _dio.get('/admin/reports/dashboard');
+  Future<void> probeAdmin() => _dio.get(Endpoints.dashboard);
 }

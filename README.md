@@ -23,6 +23,7 @@ Dependencies point inward: presentation → domain ← data.
 ## API notes
 
 - Base URL is set in `lib/core/config.dart`.
+- API paths are declared in `lib/core/api/endpoints.dart`; add new ones there.
 - Every request sends a `deviceId` header; admin requests also send the raw `Token` header (no `Bearer`).
 - There is no separate admin login: sign in with a customer account, then admin status is checked with `GET /admin/reports/dashboard` (403 = not an admin).
 

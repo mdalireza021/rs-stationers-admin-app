@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 
 import '../../../../core/api/api_client.dart';
+import '../../../../core/api/endpoints.dart';
 import '../../../../core/api/paged.dart';
 import '../models/district_summary_model.dart';
 
@@ -10,7 +11,7 @@ class DirectoryRemoteDataSource {
 
   Future<Paged<DistrictSummaryModel>> getDistricts(ListParams params) async {
     final res = await _dio.get(
-      '/admin/directory/districts',
+      Endpoints.districts,
       queryParameters: params.toQuery(),
     );
     return Paged.fromJson(

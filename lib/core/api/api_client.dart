@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import '../config.dart';
 import '../error/failures.dart';
 import '../permissions.dart' show permissionFromForbiddenMessage;
+import 'endpoints.dart';
 
 /// Builds the Dio instance every remote data source shares.
 ///
@@ -35,7 +36,7 @@ Dio buildDio({
         handler.next(options);
       },
       onError: (e, handler) {
-        final isLogin = e.requestOptions.path.contains('/customer/login');
+        final isLogin = e.requestOptions.path.contains(Endpoints.login);
         if (e.response?.statusCode == 401 && !isLogin) {
           onUnauthorized();
         }

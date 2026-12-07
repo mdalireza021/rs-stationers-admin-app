@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 
 import '../../../../core/api/api_client.dart';
+import '../../../../core/api/endpoints.dart';
 import '../../../../core/api/paged.dart';
 import '../models/topic_summary_model.dart';
 
@@ -10,7 +11,7 @@ class TopicsRemoteDataSource {
 
   Future<Paged<TopicSummaryModel>> getTopics(ListParams params) async {
     final res = await _dio.get(
-      '/admin/topics',
+      Endpoints.topics,
       queryParameters: params.toQuery(),
     );
     return Paged.fromJson(
