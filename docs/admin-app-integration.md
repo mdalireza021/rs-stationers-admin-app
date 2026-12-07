@@ -12,8 +12,8 @@ For the mobile team working on the Rs Stationers admin app (`rs_sta_admin_app`, 
 
 ## What to build
 
-**Configuration is already built** (`lib/features/mobile_config/`). Mobile Devices and the Firebase
-card are still to do.
+**Configuration** (`lib/features/mobile_config/`) and **Mobile Devices**
+(`lib/features/mobile_devices/`) are built. The Firebase card is still to do.
 
 | Menu: **Mobile API** | Screen                                            | Permission                     |
 | -------------------- | ------------------------------------------------- | ------------------------------ |

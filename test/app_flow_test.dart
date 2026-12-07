@@ -111,7 +111,7 @@ void main() {
   });
 
   testWidgets(
-    'an administrator reaches the dashboard and the 19-area menu on a wide screen',
+    'an administrator reaches the dashboard and the 20-area menu on a wide screen',
     (t) async {
       t.view.physicalSize = const Size(1400, 1000);
       t.view.devicePixelRatio = 1;
@@ -125,7 +125,7 @@ void main() {
       expect(auth.saved, 'tok');
       expect(find.text("Today's orders"), findsOneWidget);
       expect(find.textContaining('RS-000001'), findsOneWidget);
-      expect(adminAreas, hasLength(19));
+      expect(adminAreas, hasLength(20));
       // The menu lists every area (some are below the fold of the side list).
       for (final a in adminAreas.take(8)) {
         expect(find.text(a.title), findsWidgets);

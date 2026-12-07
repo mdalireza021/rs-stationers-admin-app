@@ -8,6 +8,7 @@ import '../features/auth/presentation/screens/login_screen.dart';
 import '../features/auth/presentation/screens/splash_screen.dart';
 import '../features/categories/presentation/screens/category_form_screen.dart';
 import '../features/manufacturers/presentation/screens/manufacturer_form_screen.dart';
+import '../features/mobile_devices/presentation/screens/mobile_device_detail_screen.dart';
 import '../features/orders/presentation/screens/order_detail_screen.dart';
 import '../features/products/presentation/screens/product_form_screen.dart';
 import '../shell/areas.dart';
@@ -68,6 +69,16 @@ final routerProvider = Provider<GoRouter>((ref) {
           key: state.pageKey,
           child: OrderDetailScreen(
             orderId: int.tryParse(state.pathParameters['id'] ?? '') ?? 0,
+          ),
+        ),
+      ),
+      GoRoute(
+        path: '/mobile-devices/:id',
+        parentNavigatorKey: _rootKey,
+        pageBuilder: (context, state) => MaterialPage(
+          key: state.pageKey,
+          child: MobileDeviceDetailScreen(
+            mobileDeviceId: int.tryParse(state.pathParameters['id'] ?? '') ?? 0,
           ),
         ),
       ),

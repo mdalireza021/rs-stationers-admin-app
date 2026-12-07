@@ -12,6 +12,7 @@ import '../features/manufacturers/presentation/screens/manufacturers_screen.dart
 import '../features/message_queue/presentation/screens/message_queue_screen.dart';
 import '../features/message_templates/presentation/screens/message_templates_screen.dart';
 import '../features/mobile_config/presentation/screens/mobile_config_screen.dart';
+import '../features/mobile_devices/presentation/screens/mobile_devices_screen.dart';
 import '../features/orders/presentation/screens/orders_screen.dart';
 import '../features/pictures/presentation/screens/pictures_screen.dart';
 import '../features/products/presentation/screens/products_screen.dart';
@@ -52,7 +53,7 @@ class AdminArea {
   final WidgetBuilder builder;
 }
 
-/// All 19 areas of the admin API. Administrators hold every permission today;
+/// All 20 areas of the admin API. Administrators hold every permission today;
 /// areas whose [AdminArea.permission] the server refuses are hidden (see
 /// `core/permissions.dart`).
 final adminAreas = <AdminArea>[
@@ -159,6 +160,14 @@ final adminAreas = <AdminArea>[
     NavGroup.mobileApi,
     'ManageMobileApiConfiguration',
     (_) => const MobileConfigScreen(),
+  ),
+  AdminArea(
+    '/mobile-devices',
+    'Mobile devices',
+    Icons.smartphone_outlined,
+    NavGroup.mobileApi,
+    'ManageMobileDevices',
+    (_) => const MobileDevicesScreen(),
   ),
   AdminArea(
     '/shipping',

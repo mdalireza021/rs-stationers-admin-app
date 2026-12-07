@@ -17,6 +17,11 @@ class ErrorState extends StatelessWidget {
       ForbiddenFailure() => Icons.lock_outline_rounded,
       _ => Icons.error_outline_rounded,
     };
+    // A bare "Forbidden" from the server tells the user nothing.
+    final message =
+        failure is ForbiddenFailure && failure.message == 'Forbidden'
+        ? 'Your account has no access to this.'
+        : failure?.message ?? error.toString();
     final scheme = Theme.of(context).colorScheme;
     return Center(
       child: Padding(
@@ -28,10 +33,7 @@ class ErrorState extends StatelessWidget {
             children: [
               Icon(icon, size: 48, color: scheme.error),
               const SizedBox(height: Gap.md),
-              Text(
-                failure?.message ?? error.toString(),
-                textAlign: TextAlign.center,
-              ),
+              Text(message, textAlign: TextAlign.center),
               for (final d in failure?.details ?? const <String>[])
                 Padding(
                   padding: const EdgeInsets.only(top: Gap.xs),
