@@ -20,6 +20,33 @@ class CategoriesScreen extends StatelessWidget {
       ),
       body: SimpleListScreen<CategorySummary>(
         provider: categoriesListProvider,
+        onRowTap: (c) => context.push('/categories/${c.categoryId}'),
+        columns: [
+          TableColumnSpec.text<CategorySummary>(
+            'Name',
+            (c) => c.name,
+            flex: 4,
+            strong: true,
+          ),
+          TableColumnSpec.text<CategorySummary>(
+            'Slug',
+            (c) => '/${c.seName}',
+            flex: 4,
+          ),
+          TableColumnSpec.text<CategorySummary>(
+            'Parent',
+            (c) => c.parentCategoryId == null ? '—' : '#${c.parentCategoryId}',
+            flex: 2,
+          ),
+          TableColumnSpec<CategorySummary>(
+            'State',
+            (_, c) => StatusBadge(
+              c.published ? 'Published' : 'Hidden',
+              tone: c.published ? BadgeTone.success : BadgeTone.neutral,
+            ),
+            flex: 2,
+          ),
+        ],
         itemBuilder: (context, item) => ListCard(
           onTap: () => context.push('/categories/${item.categoryId}'),
           title: item.name,

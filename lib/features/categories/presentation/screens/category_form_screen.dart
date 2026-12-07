@@ -2,13 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../core/error/failures.dart';
 import '../../../../core/result.dart';
-import '../../../../core/ui/tokens.dart';
+import '../../../../core/ui/forms/forms.dart';
 import '../../../../core/ui/widgets.dart';
 import '../../domain/entities/category_detail.dart';
 import '../../domain/entities/category_summary.dart';
 import '../../domain/usecases/category_use_cases.dart';
+import '../../../pictures/presentation/widgets/picture_field.dart';
 import '../providers/categories_providers.dart';
 
 /// Creates a category ([categoryId] null) or edits one.
@@ -25,7 +25,7 @@ class CategoryFormScreen extends ConsumerWidget {
         .when(
           loading: () => Scaffold(
             appBar: AppBar(title: const Text('Edit category')),
-            body: const SkeletonList(),
+            body: const FormSkeleton(),
           ),
           error: (e, _) => Scaffold(
             appBar: AppBar(title: const Text('Edit category')),
@@ -65,8 +65,8 @@ class _CategoryForm extends ConsumerStatefulWidget {
   ConsumerState<_CategoryForm> createState() => _CategoryFormState();
 }
 
-class _CategoryFormState extends ConsumerState<_CategoryForm> {
-  final _key = GlobalKey<FormState>();
+class _CategoryFormState extends ConsumerState<_CategoryForm>
+    with FormSubmitMixin<_CategoryForm> {
   late final CategoryInput _src =
       widget.existing?.input ?? const CategoryInput(name: '');
   late final _name = TextEditingController(text: _src.name);
@@ -78,10 +78,21 @@ class _CategoryFormState extends ConsumerState<_CategoryForm> {
   late bool _published = _src.published;
   late bool _home = _src.showOnHomepage;
   late bool _topMenu = _src.includeInTopMenu;
-  bool _saving = false;
-  Failure? _failure;
 
   bool get _editing => widget.existing != null;
+
+  @override
+  String get fallbackLocation => '/categories';
+
+  @override
+  Iterable<String> get serverFieldKeys => const [
+    'name',
+    'seName',
+    'description',
+    'parentCategoryId',
+    'pictureUrl',
+    'displayOrder',
+  ];
 
   @override
   void dispose() {
@@ -108,37 +119,23 @@ class _CategoryFormState extends ConsumerState<_CategoryForm> {
     includeInTopMenu: _topMenu,
   );
 
-  void _toast(String m) => ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(m)));
-
-  void _leave() => context.canPop() ? context.pop() : context.go('/categories');
-
-  Future<void> _save() async {
-    if (!_key.currentState!.validate()) return;
-    setState(() {
-      _saving = true;
-      _failure = null;
-    });
-    final r = await ref.read(saveCategoryUseCaseProvider)(
-      SaveCategoryParams(_build(), id: widget.existing?.categoryId),
-    );
-    if (!mounted) return;
-    switch (r) {
-      case Ok():
-        ref.invalidate(categoriesListProvider);
-        if (_editing) {
-          ref.invalidate(categoryDetailProvider(widget.existing!.categoryId));
-        }
-        _toast(_editing ? 'Category saved' : 'Category created');
-        _leave();
-      case Err(:final failure):
-        setState(() {
-          _saving = false;
-          _failure = failure;
-        });
-    }
+  void _set(VoidCallback change) {
+    setState(change);
+    markDirty();
   }
+
+  Future<void> _save() => submit(
+    () => ref.read(saveCategoryUseCaseProvider)(
+      SaveCategoryParams(_build(), id: widget.existing?.categoryId),
+    ),
+    successMessage: _editing ? 'Category saved' : 'Category created',
+    onSuccess: (_) {
+      ref.invalidate(categoriesListProvider);
+      if (_editing) {
+        ref.invalidate(categoryDetailProvider(widget.existing!.categoryId));
+      }
+    },
+  );
 
   Future<void> _delete() async {
     final c = widget.existing!;
@@ -148,20 +145,22 @@ class _CategoryFormState extends ConsumerState<_CategoryForm> {
       message:
           '"${c.name}" leaves the store. Its subcategories move up to its parent, and products no longer list it.',
       confirm: 'Delete',
+      destructive: true,
+      icon: Icons.delete_outline_rounded,
     )) {
       return;
     }
-    setState(() => _saving = true);
-    final r = await ref.read(deleteCategoryUseCaseProvider)(c.categoryId);
-    if (!mounted) return;
+    final r = await runBusy(
+      () => ref.read(deleteCategoryUseCaseProvider)(c.categoryId),
+    );
+    if (!mounted || r == null) return;
     switch (r) {
       case Ok():
         ref.invalidate(categoriesListProvider);
-        _toast('Category deleted');
+        AppToast.success(context, 'Category deleted');
         context.go('/categories');
       case Err(:final failure):
-        setState(() => _saving = false);
-        _toast(failure.message);
+        AppToast.error(context, failure.message);
     }
   }
 
@@ -180,149 +179,121 @@ class _CategoryFormState extends ConsumerState<_CategoryForm> {
         ? _parent
         : null;
 
-    return Scaffold(
-      appBar: AppBar(
-        leading: BackButton(onPressed: _leave),
-        title: Text(_editing ? 'Edit category' : 'New category'),
-        actions: [
-          if (_editing)
-            PopupMenuButton<String>(
-              enabled: !_saving,
-              onSelected: (_) => _delete(),
-              itemBuilder: (_) => const [
-                PopupMenuItem(value: 'delete', child: Text('Delete')),
-              ],
-            ),
-          Padding(
-            padding: const EdgeInsets.only(right: Gap.sm),
-            child: FilledButton(
-              onPressed: _saving ? null : _save,
-              child: _saving
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Text('Save'),
-            ),
+    return AppFormScaffold(
+      section: 'Categories',
+      title: _editing ? 'Edit category' : 'New category',
+      formKey: formKey,
+      saving: saving,
+      uploading: uploading,
+      dirty: dirty,
+      failure: failure,
+      onChanged: markDirty,
+      onSave: _save,
+      onLeave: leave,
+      menu: [
+        if (_editing)
+          FormMenuAction(
+            'Delete',
+            _delete,
+            icon: Icons.delete_outline_rounded,
+            destructive: true,
           ),
-        ],
-      ),
-      body: Form(
-        key: _key,
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 720),
-            child: ListView(
-              padding: const EdgeInsets.all(Gap.md),
-              children: [
-                if (_failure != null) FailureBanner(_failure!),
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(Gap.md),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      spacing: Gap.sm,
-                      children: [
-                        TextFormField(
-                          controller: _name,
-                          maxLength: 400,
-                          decoration: const InputDecoration(
-                            labelText: 'Name *',
-                          ),
-                          validator: (v) => (v == null || v.trim().isEmpty)
-                              ? 'Required'
-                              : null,
-                        ),
-                        TextFormField(
-                          controller: _seName,
-                          maxLength: 400,
-                          decoration: InputDecoration(
-                            labelText: 'URL slug',
-                            helperText: _editing
-                                ? 'Must be unused by any product, category or brand'
-                                : 'Left blank, made from the name',
-                          ),
-                        ),
-                        DropdownButtonFormField<int?>(
-                          key: ValueKey('parent-${options.length}'),
-                          initialValue: parentValue,
-                          isExpanded: true,
-                          decoration: InputDecoration(
-                            labelText: 'Parent category',
-                            helperText: all == null ? 'Loading…' : null,
-                          ),
-                          items: [
-                            const DropdownMenuItem(
-                              value: null,
-                              child: Text('None (top level)'),
-                            ),
-                            for (final c in options)
-                              DropdownMenuItem(
-                                value: c.categoryId,
-                                child: Text(c.name),
-                              ),
-                          ],
-                          onChanged: (v) => setState(() => _parent = v),
-                        ),
-                        TextFormField(
-                          controller: _description,
-                          maxLines: 5,
-                          decoration: const InputDecoration(
-                            labelText: 'Description (HTML)',
-                          ),
-                        ),
-                        TextFormField(
-                          controller: _picture,
-                          keyboardType: TextInputType.url,
-                          decoration: const InputDecoration(
-                            labelText: 'Picture URL',
-                          ),
-                        ),
-                        TextFormField(
-                          controller: _order,
-                          keyboardType: TextInputType.number,
-                          decoration: const InputDecoration(
-                            labelText: 'Display order',
-                            helperText: 'Lowest first among siblings',
-                          ),
-                          validator: (v) {
-                            final t = (v ?? '').trim();
-                            return t.isEmpty || int.tryParse(t) != null
-                                ? null
-                                : 'Whole number';
-                          },
-                        ),
-                        SwitchListTile(
-                          contentPadding: EdgeInsets.zero,
-                          title: const Text('Published'),
-                          subtitle: const Text(
-                            'Hiding a category hides its subcategories too',
-                          ),
-                          value: _published,
-                          onChanged: (v) => setState(() => _published = v),
-                        ),
-                        SwitchListTile(
-                          contentPadding: EdgeInsets.zero,
-                          title: const Text('Show on homepage'),
-                          value: _home,
-                          onChanged: (v) => setState(() => _home = v),
-                        ),
-                        SwitchListTile(
-                          contentPadding: EdgeInsets.zero,
-                          title: const Text('Include in top menu'),
-                          value: _topMenu,
-                          onChanged: (v) => setState(() => _topMenu = v),
-                        ),
-                      ],
-                    ),
-                  ),
+      ],
+      children: [
+        FormSection(
+          title: 'Details',
+          children: [
+            AppTextField(
+              controller: _name,
+              label: 'Name',
+              required: true,
+              maxLength: 400,
+              serverError: fieldError('name'),
+              onChanged: (_) => clearFieldError('name'),
+            ),
+            AppTextField(
+              controller: _seName,
+              label: 'URL slug',
+              maxLength: 400,
+              serverError: fieldError('seName'),
+              onChanged: (_) => clearFieldError('seName'),
+              helper: _editing
+                  ? 'Must be unused by any product, category or brand'
+                  : 'Left blank, made from the name',
+            ),
+            FormFull(
+              DropdownButtonFormField<int?>(
+                key: ValueKey('parent-${options.length}'),
+                initialValue: parentValue,
+                isExpanded: true,
+                forceErrorText: fieldError('parentCategoryId'),
+                decoration: InputDecoration(
+                  labelText: 'Parent category',
+                  helperText: all == null ? 'Loading…' : null,
                 ),
-              ],
+                items: [
+                  const DropdownMenuItem(
+                    value: null,
+                    child: Text('None (top level)'),
+                  ),
+                  for (final c in options)
+                    DropdownMenuItem(value: c.categoryId, child: Text(c.name)),
+                ],
+                onChanged: (v) => _set(() => _parent = v),
+              ),
             ),
-          ),
+            FormFull(
+              AppTextField(
+                controller: _description,
+                label: 'Description (HTML)',
+                maxLines: 5,
+                minLines: 3,
+                serverError: fieldError('description'),
+              ),
+            ),
+          ],
         ),
-      ),
+        FormSection(
+          title: 'Display',
+          children: [
+            FormFull(
+              PictureField(
+                url: _picture.text.trim().isEmpty ? null : _picture.text.trim(),
+                enabled: !saving,
+                errorText: fieldError('pictureUrl'),
+                onBusyChanged: setUploading,
+                onChanged: (u) {
+                  setState(() => _picture.text = u ?? '');
+                  clearFieldError('pictureUrl');
+                  markDirty();
+                },
+              ),
+            ),
+            IntField(
+              controller: _order,
+              label: 'Display order',
+              helper: 'Lowest first among siblings',
+              serverError: fieldError('displayOrder'),
+            ),
+            SwitchField(
+              label: 'Published',
+              description: 'Hiding a category hides its subcategories too',
+              value: _published,
+              onChanged: (v) => _set(() => _published = v),
+            ),
+            SwitchField(
+              label: 'Show on homepage',
+              value: _home,
+              onChanged: (v) => _set(() => _home = v),
+            ),
+            SwitchField(
+              label: 'Include in top menu',
+              value: _topMenu,
+              onChanged: (v) => _set(() => _topMenu = v),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }

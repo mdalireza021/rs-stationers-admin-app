@@ -49,6 +49,26 @@ class ValidationFailure extends Failure {
   ]);
 }
 
+class PayloadTooLargeFailure extends Failure {
+  const PayloadTooLargeFailure([
+    super.message = 'The file is too large.',
+    super.details,
+  ]);
+}
+
+/// A dependency the server needs is missing or down (502 / 503).
+class ServiceUnavailableFailure extends Failure {
+  const ServiceUnavailableFailure([
+    super.message = 'The service is not available right now.',
+    super.details,
+  ]);
+}
+
+/// A file refused on the device before upload (wrong type or too large).
+class FileRejectedFailure extends Failure {
+  const FileRejectedFailure(super.message);
+}
+
 class RateLimitFailure extends Failure {
   const RateLimitFailure(super.message, {this.retryAfterSeconds});
   final int? retryAfterSeconds;

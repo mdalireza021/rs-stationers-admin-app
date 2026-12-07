@@ -274,7 +274,9 @@ Future<void> uploadServiceAccount(Dio dio, List<int> bytes) async {
 - [ ] Device list pages, searches by email and token, and filters by type.
 - [ ] A guest shows as `Guest`; a signed-in customer shows their email.
 - [ ] Details screen opens, and a missing device is handled.
-- [ ] Upload a valid key file, replace it, then try a wrong file and a large one.
+- [ ] Upload a valid key file, replace it, then try a wrong file and a large one. (Built: the
+      Push credentials button on Mobile devices; covered by widget tests with fakes, not yet
+      against the live API.)
 - [ ] A non-admin account sees "no access", not a crash.
 
 Full field reference: Swagger tag **Admin - Mobile API** (after deployment, at

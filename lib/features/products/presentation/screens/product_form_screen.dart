@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../core/error/failures.dart';
 import '../../../../core/result.dart';
+import '../../../../core/ui/forms/forms.dart';
 import '../../../../core/ui/tokens.dart';
 import '../../../../core/ui/widgets.dart';
 import '../../../categories/presentation/providers/categories_providers.dart';
@@ -27,7 +27,7 @@ class ProductFormScreen extends ConsumerWidget {
         .when(
           loading: () => Scaffold(
             appBar: AppBar(title: const Text('Edit product')),
-            body: const SkeletonList(),
+            body: const FormSkeleton(),
           ),
           error: (e, _) => Scaffold(
             appBar: AppBar(title: const Text('Edit product')),
@@ -49,8 +49,8 @@ class _ProductForm extends ConsumerStatefulWidget {
   ConsumerState<_ProductForm> createState() => _ProductFormState();
 }
 
-class _ProductFormState extends ConsumerState<_ProductForm> {
-  final _key = GlobalKey<FormState>();
+class _ProductFormState extends ConsumerState<_ProductForm>
+    with FormSubmitMixin<_ProductForm> {
   late final ProductInput _src =
       widget.existing?.input ?? const ProductInput(name: '', price: 0);
   late final _name = TextEditingController(text: _src.name);
@@ -76,6 +76,9 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
   late final _stock = TextEditingController(
     text: '${widget.existing?.stockQuantity ?? 0}',
   );
+
+  /// The stock the server has. It is saved by its own button, not by Save.
+  late String _storedStock = _stock.text;
   late bool _disableBuy = _src.disableBuyButton;
   late bool _freeShipping = _src.isFreeShipping;
   late bool _home = _src.showOnHomepage;
@@ -85,10 +88,36 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
   late List<int> _brands = [..._src.manufacturerIds];
   late List<ProductAttribute> _attributes = [..._src.catalog.attributes];
   late List<ProductCombination> _combinations = [..._src.catalog.combinations];
-  bool _saving = false;
-  Failure? _failure;
-
   bool get _editing => widget.existing != null;
+
+  @override
+  bool get dirty =>
+      super.dirty || (_editing && _stock.text.trim() != _storedStock);
+
+  @override
+  String get fallbackLocation => '/products';
+
+  @override
+  Iterable<String> get serverFieldKeys => const [
+    'name',
+    'seName',
+    'sku',
+    'price',
+    'oldPrice',
+    'shortDescription',
+    'fullDescription',
+    'orderMinimumQuantity',
+    'orderMaximumQuantity',
+    'deliveryDate',
+    'tags',
+    'displayOrder',
+    'stockQuantity',
+  ];
+
+  void _set(VoidCallback change) {
+    setState(change);
+    markDirty();
+  }
 
   static String _fmt(double v) =>
       v == v.roundToDouble() ? v.toInt().toString() : v.toString();
@@ -183,58 +212,42 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
       ),
     );
     if (r == null) return;
-    setState(() {
+    _set(() {
       _attributes = r.attributes;
       _combinations = r.combinations;
     });
   }
 
-  void _toast(String m) => ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(m)));
-
-  Future<void> _save() async {
-    if (!_key.currentState!.validate()) return;
-    setState(() {
-      _saving = true;
-      _failure = null;
-    });
-    final r = await ref.read(saveProductUseCaseProvider)(
+  Future<void> _save() => submit(
+    () => ref.read(saveProductUseCaseProvider)(
       SaveProductParams(_build(), id: widget.existing?.productId),
-    );
-    if (!mounted) return;
-    switch (r) {
-      case Ok():
-        ref.invalidate(productsControllerProvider);
-        if (_editing) {
-          ref.invalidate(productDetailProvider(widget.existing!.productId));
-        }
-        _toast(_editing ? 'Product saved' : 'Product created');
-        context.canPop() ? context.pop() : context.go('/products');
-      case Err(:final failure):
-        setState(() {
-          _saving = false;
-          _failure = failure;
-        });
-    }
-  }
+    ),
+    successMessage: _editing ? 'Product saved' : 'Product created',
+    onSuccess: (_) {
+      ref.invalidate(productsControllerProvider);
+      if (_editing) {
+        ref.invalidate(productDetailProvider(widget.existing!.productId));
+      }
+    },
+  );
 
   /// Runs a one-off change on the stored product, then reloads it.
   Future<void> _quick(
     Future<Result<void>> Function() change,
-    String done,
-  ) async {
-    setState(() => _saving = true);
-    final r = await change();
-    if (!mounted) return;
-    setState(() => _saving = false);
+    String done, {
+    VoidCallback? onDone,
+  }) async {
+    final r = await runBusy(change);
+    if (!mounted || r == null) return;
     switch (r) {
       case Ok():
+        if (onDone != null) setState(onDone);
         ref.invalidate(productsControllerProvider);
         ref.invalidate(productDetailProvider(widget.existing!.productId));
-        _toast(done);
+        AppToast.success(context, done);
       case Err(:final failure):
-        _toast(
+        AppToast.error(
+          context,
           failure.details.isEmpty ? failure.message : failure.details.join(' '),
         );
     }
@@ -248,20 +261,22 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
       message:
           '"${p.name}" leaves the store and the admin lists. Orders and carts keep their reference to it.',
       confirm: 'Delete',
+      destructive: true,
+      icon: Icons.delete_outline_rounded,
     )) {
       return;
     }
-    setState(() => _saving = true);
-    final r = await ref.read(deleteProductUseCaseProvider)(p.productId);
-    if (!mounted) return;
+    final r = await runBusy(
+      () => ref.read(deleteProductUseCaseProvider)(p.productId),
+    );
+    if (!mounted || r == null) return;
     switch (r) {
       case Ok():
         ref.invalidate(productsControllerProvider);
-        _toast('Product deleted');
+        AppToast.success(context, 'Product deleted');
         context.go('/products');
       case Err(:final failure):
-        setState(() => _saving = false);
-        _toast(failure.message);
+        AppToast.error(context, failure.message);
     }
   }
 
@@ -311,9 +326,6 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
     if (ok == true) onDone(chosen.toList()..sort());
   }
 
-  String? _required(String? v) =>
-      (v == null || v.trim().isEmpty) ? 'Required' : null;
-
   String? _intMin(String? v, int min) {
     final n = int.tryParse((v ?? '').trim());
     if (n == null) return 'Whole number';
@@ -333,233 +345,209 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
     };
     final text = Theme.of(context).textTheme;
 
-    return Scaffold(
-      appBar: AppBar(
-        leading: BackButton(
-          onPressed: () =>
-              context.canPop() ? context.pop() : context.go('/products'),
+    void togglePublished() {
+      final cur = widget.existing!;
+      _quick(
+        () => ref.read(setProductPublishedUseCaseProvider)(
+          SetProductPublishedParams(cur.productId, !cur.published),
         ),
-        title: Text(_editing ? 'Edit product' : 'New product'),
-        actions: [
-          if (_editing)
-            PopupMenuButton<String>(
-              enabled: !_saving,
-              onSelected: (v) {
-                if (v == 'publish') {
-                  final cur = widget.existing!;
-                  _quick(
-                    () => ref.read(setProductPublishedUseCaseProvider)(
-                      SetProductPublishedParams(cur.productId, !cur.published),
-                    ),
-                    cur.published ? 'Product hidden' : 'Product published',
-                  );
-                } else {
-                  _delete();
-                }
-              },
-              itemBuilder: (_) => [
-                PopupMenuItem(
-                  value: 'publish',
-                  child: Text(p!.published ? 'Hide from store' : 'Publish'),
-                ),
-                const PopupMenuItem(value: 'delete', child: Text('Delete')),
-              ],
-            ),
-          Padding(
-            padding: const EdgeInsets.only(right: Gap.sm),
-            child: FilledButton(
-              onPressed: _saving ? null : _save,
-              child: _saving
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Text('Save'),
-            ),
+        cur.published ? 'Product hidden' : 'Product published',
+      );
+    }
+
+    void updateStock() {
+      final n = int.tryParse(_stock.text.trim());
+      if (n == null || n < 0) {
+        AppToast.error(context, 'Stock must be 0 or more');
+        return;
+      }
+      _quick(
+        () => ref.read(setProductStockUseCaseProvider)(
+          SetProductStockParams(widget.existing!.productId, n),
+        ),
+        'Stock updated',
+        onDone: () => _storedStock = '$n',
+      );
+    }
+
+    return AppFormScaffold(
+      section: 'Products',
+      title: _editing ? 'Edit product' : 'New product',
+      subtitle: _editing ? 'Product #${p!.productId}' : null,
+      formKey: formKey,
+      saving: saving,
+      dirty: dirty,
+      failure: failure,
+      onChanged: markDirty,
+      onSave: _save,
+      onLeave: leave,
+      menu: [
+        if (_editing) ...[
+          FormMenuAction(
+            p!.published ? 'Hide from store' : 'Publish',
+            togglePublished,
+            icon: p.published
+                ? Icons.visibility_off_outlined
+                : Icons.visibility_outlined,
+          ),
+          FormMenuAction(
+            'Delete',
+            _delete,
+            icon: Icons.delete_outline_rounded,
+            destructive: true,
           ),
         ],
-      ),
-      body: Form(
-        key: _key,
-        child: ListView(
-          padding: const EdgeInsets.all(Gap.md),
+      ],
+      children: [
+        if (_editing)
+          Padding(
+            padding: const EdgeInsets.only(bottom: Gap.md),
+            child: Wrap(
+              spacing: Gap.sm,
+              children: [
+                StatusBadge(
+                  p!.published ? 'Published' : 'Hidden',
+                  tone: p.published ? BadgeTone.success : BadgeTone.neutral,
+                ),
+              ],
+            ),
+          ),
+        FormSection(
+          title: 'Basics',
           children: [
-            if (_failure != null) FailureBanner(_failure!),
-            if (_editing)
-              Wrap(
-                spacing: Gap.sm,
-                children: [
-                  StatusBadge(
-                    p!.published ? 'Published' : 'Hidden',
-                    tone: p.published ? BadgeTone.success : BadgeTone.neutral,
-                  ),
-                ],
-              ),
-            _Card('Basics', [
-              TextFormField(
+            FormFull(
+              AppTextField(
                 controller: _name,
+                label: 'Name',
+                required: true,
                 maxLength: 400,
-                decoration: const InputDecoration(labelText: 'Name *'),
-                validator: _required,
+                serverError: fieldError('name'),
+                onChanged: (_) => clearFieldError('name'),
               ),
-              TextFormField(
-                controller: _sku,
-                decoration: const InputDecoration(labelText: 'SKU'),
-              ),
-              TextFormField(
-                controller: _seName,
-                decoration: InputDecoration(
-                  labelText: 'URL slug',
-                  helperText: _editing
-                      ? 'Must be unused by any product, category or brand'
-                      : 'Left blank, made from the name',
-                ),
-              ),
-              TextFormField(
+            ),
+            AppTextField(
+              controller: _sku,
+              label: 'SKU',
+              serverError: fieldError('sku'),
+              onChanged: (_) => clearFieldError('sku'),
+            ),
+            AppTextField(
+              controller: _seName,
+              label: 'URL slug',
+              serverError: fieldError('seName'),
+              onChanged: (_) => clearFieldError('seName'),
+              helper: _editing
+                  ? 'Must be unused by any product, category or brand'
+                  : 'Left blank, made from the name',
+            ),
+            FormFull(
+              AppTextField(
                 controller: _short,
+                label: 'Short description',
                 maxLines: 2,
-                decoration: const InputDecoration(
-                  labelText: 'Short description',
-                ),
+                serverError: fieldError('shortDescription'),
               ),
-              TextFormField(
+            ),
+            FormFull(
+              AppTextField(
                 controller: _full,
+                label: 'Full description (HTML)',
                 maxLines: 6,
-                decoration: const InputDecoration(
-                  labelText: 'Full description (HTML)',
-                ),
+                minLines: 3,
+                serverError: fieldError('fullDescription'),
               ),
-            ]),
-            _Card('Pricing and stock', [
-              Row(
-                children: [
-                  Expanded(
-                    child: TextFormField(
-                      controller: _price,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                      decoration: const InputDecoration(
-                        labelText: 'Price (৳) *',
-                      ),
-                      validator: (v) {
-                        final n = double.tryParse((v ?? '').trim());
-                        return n == null
-                            ? 'Enter a number'
-                            : (n < 0 ? 'Not below 0' : null);
-                      },
-                    ),
-                  ),
-                  const SizedBox(width: Gap.md),
-                  Expanded(
-                    child: TextFormField(
-                      controller: _oldPrice,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                      decoration: const InputDecoration(
-                        labelText: 'Old price (৳)',
-                      ),
-                      validator: (v) {
-                        final t = (v ?? '').trim();
-                        if (t.isEmpty) return null;
-                        final n = double.tryParse(t);
-                        return n == null
-                            ? 'Enter a number'
-                            : (n < 0 ? 'Not below 0' : null);
-                      },
-                    ),
-                  ),
-                ],
-              ),
-              if (_combinations.isNotEmpty)
+            ),
+          ],
+        ),
+        FormSection(
+          title: 'Pricing and stock',
+          children: [
+            MoneyField(
+              controller: _price,
+              label: 'Price',
+              required: true,
+              serverError: fieldError('price'),
+              onChanged: (_) => clearFieldError('price'),
+            ),
+            MoneyField(
+              controller: _oldPrice,
+              label: 'Old price',
+              helper: 'Shown struck through',
+              serverError: fieldError('oldPrice'),
+              onChanged: (_) => clearFieldError('oldPrice'),
+            ),
+            if (_combinations.isNotEmpty)
+              FormFull(
                 Text(
                   'Stock is kept per variant (${_combinations.length} variants) and is not edited here.',
                   style: text.bodySmall,
-                )
-              else if (!_editing)
-                TextFormField(
-                  controller: _stock,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: 'Stock'),
-                  validator: (v) => _intMin(v, 0),
-                )
-              else
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextFormField(
-                        controller: _stock,
-                        keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(labelText: 'Stock'),
-                      ),
-                    ),
-                    const SizedBox(width: Gap.sm),
-                    OutlinedButton(
-                      onPressed: _saving
-                          ? null
-                          : () {
-                              final n = int.tryParse(_stock.text.trim());
-                              if (n == null || n < 0) {
-                                _toast('Stock must be 0 or more');
-                                return;
-                              }
-                              _quick(
-                                () => ref.read(setProductStockUseCaseProvider)(
-                                  SetProductStockParams(
-                                    widget.existing!.productId,
-                                    n,
-                                  ),
-                                ),
-                                'Stock updated',
-                              );
-                            },
-                      child: const Text('Update stock'),
-                    ),
-                  ],
                 ),
+              )
+            else if (!_editing)
+              IntField(
+                controller: _stock,
+                label: 'Stock',
+                min: 0,
+                serverError: fieldError('stockQuantity'),
+              )
+            else
               Row(
                 children: [
                   Expanded(
-                    child: TextFormField(
-                      controller: _minQty,
-                      keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(
-                        labelText: 'Min per order',
+                    // Its own Form: typing here is not an edit that the
+                    // product's Save would send.
+                    child: Form(
+                      child: AppTextField(
+                        controller: _stock,
+                        label: 'Stock',
+                        numeric: true,
+                        keyboardType: TextInputType.number,
+                        onChanged: (_) => setState(() {}),
                       ),
-                      validator: (v) => _intMin(v, 1),
                     ),
                   ),
-                  const SizedBox(width: Gap.md),
-                  Expanded(
-                    child: TextFormField(
-                      controller: _maxQty,
-                      keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(
-                        labelText: 'Max per order',
-                      ),
-                      validator: (v) {
-                        final e = _intMin(v, 1);
-                        if (e != null) return e;
-                        final min = int.tryParse(_minQty.text.trim());
-                        return min != null && int.parse(v!.trim()) < min
-                            ? 'Not below min'
-                            : null;
-                      },
-                    ),
+                  const SizedBox(width: Gap.sm),
+                  OutlinedButton(
+                    onPressed: saving ? null : updateStock,
+                    child: const Text('Update stock'),
                   ),
                 ],
               ),
-              TextFormField(
-                controller: _delivery,
-                decoration: const InputDecoration(
-                  labelText: 'Delivery time',
-                  hintText: '2-3 days',
-                ),
-              ),
-            ]),
-            _Card('Organisation', [
+            AppTextField(
+              controller: _delivery,
+              label: 'Delivery time',
+              hint: '2-3 days',
+              serverError: fieldError('deliveryDate'),
+            ),
+            AppTextField(
+              controller: _minQty,
+              label: 'Min per order',
+              numeric: true,
+              keyboardType: TextInputType.number,
+              serverError: fieldError('orderMinimumQuantity'),
+              validator: (v) => _intMin(v, 1),
+            ),
+            AppTextField(
+              controller: _maxQty,
+              label: 'Max per order',
+              numeric: true,
+              keyboardType: TextInputType.number,
+              serverError: fieldError('orderMaximumQuantity'),
+              validator: (v) {
+                final e = _intMin(v, 1);
+                if (e != null) return e;
+                final min = int.tryParse(_minQty.text.trim());
+                return min != null && int.parse(v!.trim()) < min
+                    ? 'Not below min'
+                    : null;
+              },
+            ),
+          ],
+        ),
+        FormSection(
+          title: 'Organisation',
+          children: [
+            FormFull(
               _PickerRow(
                 label: 'Categories',
                 names: [for (final id in _categories) catNames[id] ?? '#$id'],
@@ -568,9 +556,11 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
                   title: 'Categories',
                   options: catNames,
                   selected: _categories,
-                  onDone: (v) => setState(() => _categories = v),
+                  onDone: (v) => _set(() => _categories = v),
                 ),
               ),
+            ),
+            FormFull(
               _PickerRow(
                 label: 'Brands',
                 names: [for (final id in _brands) brandNames[id] ?? '#$id'],
@@ -579,107 +569,82 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
                   title: 'Brands',
                   options: brandNames,
                   selected: _brands,
-                  onDone: (v) => setState(() => _brands = v),
+                  onDone: (v) => _set(() => _brands = v),
                 ),
               ),
-              TextFormField(
-                controller: _tags,
-                decoration: const InputDecoration(
-                  labelText: 'Tags',
-                  helperText: 'Separated by commas',
-                ),
-              ),
-              TextFormField(
-                controller: _order,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'Display order'),
-                validator: (v) =>
-                    (v ?? '').trim().isEmpty ? null : _intMin(v, 0),
-              ),
-            ]),
-            _Card('Options', [
-              if (!_editing)
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Published'),
-                  value: _published,
-                  onChanged: (v) => setState(() => _published = v),
-                ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('Show on homepage'),
-                value: _home,
-                onChanged: (v) => setState(() => _home = v),
-              ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('Mark as new'),
-                value: _isNew,
-                onChanged: (v) => setState(() => _isNew = v),
-              ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('Free shipping'),
-                value: _freeShipping,
-                onChanged: (v) => setState(() => _freeShipping = v),
-              ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('Disable buy button'),
-                value: _disableBuy,
-                onChanged: (v) => setState(() => _disableBuy = v),
-              ),
-            ]),
-            _Card('Variants', [
-              Text(
-                _attributes.isEmpty
-                    ? 'No attributes or variants. Add them for choices like size or colour.'
-                    : '${_attributes.length} attribute(s) · ${_combinations.length} variant(s)',
-              ),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: OutlinedButton.icon(
-                  onPressed: _saving ? null : _editVariants,
-                  icon: const Icon(Icons.tune),
-                  label: const Text('Edit variants'),
-                ),
-              ),
-              Text(
-                'Changes are saved with the product. '
-                '${_src.catalog.pictures.length} picture(s) and ${_src.catalog.specifications.length} specification(s) are kept unchanged.',
-                style: text.bodySmall,
-              ),
-            ]),
-            const SizedBox(height: Gap.xl),
+            ),
+            AppTextField(
+              controller: _tags,
+              label: 'Tags',
+              helper: 'Separated by commas',
+              serverError: fieldError('tags'),
+            ),
+            IntField(
+              controller: _order,
+              label: 'Display order',
+              min: 0,
+              serverError: fieldError('displayOrder'),
+            ),
           ],
         ),
-      ),
+        FormSection(
+          title: 'Options',
+          children: [
+            if (!_editing)
+              SwitchField(
+                label: 'Published',
+                value: _published,
+                onChanged: (v) => _set(() => _published = v),
+              ),
+            SwitchField(
+              label: 'Show on homepage',
+              value: _home,
+              onChanged: (v) => _set(() => _home = v),
+            ),
+            SwitchField(
+              label: 'Mark as new',
+              value: _isNew,
+              onChanged: (v) => _set(() => _isNew = v),
+            ),
+            SwitchField(
+              label: 'Free shipping',
+              value: _freeShipping,
+              onChanged: (v) => _set(() => _freeShipping = v),
+            ),
+            SwitchField(
+              label: 'Disable buy button',
+              value: _disableBuy,
+              onChanged: (v) => _set(() => _disableBuy = v),
+            ),
+          ],
+        ),
+        FormSection(
+          title: 'Variants',
+          columns: 1,
+          children: [
+            Text(
+              _attributes.isEmpty
+                  ? 'No attributes or variants. Add them for choices like size or colour.'
+                  : '${_attributes.length} attribute(s) · ${_combinations.length} variant(s)',
+            ),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton.icon(
+                onPressed: saving ? null : _editVariants,
+                icon: const Icon(Icons.tune),
+                label: const Text('Edit variants'),
+              ),
+            ),
+            Text(
+              'Changes are saved with the product. '
+              '${_src.catalog.pictures.length} picture(s) and ${_src.catalog.specifications.length} specification(s) are kept unchanged.',
+              style: text.bodySmall,
+            ),
+          ],
+        ),
+      ],
     );
   }
-}
-
-class _Card extends StatelessWidget {
-  const _Card(this.title, this.children);
-  final String title;
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: Gap.md),
-    child: Card(
-      child: Padding(
-        padding: const EdgeInsets.all(Gap.md),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: Gap.sm,
-          children: [
-            Text(title, style: Theme.of(context).textTheme.titleSmall),
-            ...children,
-          ],
-        ),
-      ),
-    ),
-  );
 }
 
 class _PickerRow extends StatelessWidget {

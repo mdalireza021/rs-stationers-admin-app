@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/error/failures.dart';
+import '../../../../core/ui/forms/forms.dart';
 import '../../../../core/ui/tokens.dart';
+import '../../../../core/ui/widgets.dart';
 import '../providers/auth_providers.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -27,7 +30,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   Future<void> _submit() async {
-    if (!_form.currentState!.validate()) return;
+    if (_busy || !_form.currentState!.validate()) return;
+    FocusScope.of(context).unfocus();
     setState(() {
       _busy = true;
       _error = null;
@@ -48,111 +52,109 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final notice = ref.watch(authControllerProvider).message;
     final message = _error ?? notice;
     return Scaffold(
+      backgroundColor: t.colorScheme.surfaceContainerLow,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(Gap.lg),
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 400),
-              child: Form(
-                key: _form,
-                child: AutofillGroup(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Icon(
-                        Icons.storefront_rounded,
-                        size: 56,
-                        color: t.colorScheme.primary,
-                      ),
-                      const SizedBox(height: Gap.md),
-                      Text(
-                        'RS Stationers',
-                        textAlign: TextAlign.center,
-                        style: t.textTheme.headlineSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      Text(
-                        'Admin sign in',
-                        textAlign: TextAlign.center,
-                        style: t.textTheme.bodyMedium?.copyWith(
-                          color: t.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                      const SizedBox(height: Gap.xl),
-                      if (message != null)
-                        Container(
-                          margin: const EdgeInsets.only(bottom: Gap.md),
-                          padding: const EdgeInsets.all(Gap.md),
-                          decoration: BoxDecoration(
-                            color: t.colorScheme.errorContainer,
-                            borderRadius: BorderRadius.circular(Radii.sm),
-                          ),
-                          child: Text(
-                            message,
-                            style: TextStyle(
-                              color: t.colorScheme.onErrorContainer,
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(Gap.lg),
+                  child: Form(
+                    key: _form,
+                    child: AutofillGroup(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Center(
+                            child: Container(
+                              width: 64,
+                              height: 64,
+                              decoration: BoxDecoration(
+                                color: t.colorScheme.primaryContainer,
+                                borderRadius: BorderRadius.circular(Radii.lg),
+                              ),
+                              child: Icon(
+                                Icons.storefront_rounded,
+                                size: 34,
+                                color: t.colorScheme.onPrimaryContainer,
+                              ),
                             ),
                           ),
-                        ),
-                      TextFormField(
-                        controller: _email,
-                        keyboardType: TextInputType.emailAddress,
-                        autofillHints: const [
-                          AutofillHints.username,
-                          AutofillHints.email,
+                          const SizedBox(height: Gap.md),
+                          Text(
+                            'RS Stationers',
+                            textAlign: TextAlign.center,
+                            style: t.textTheme.headlineSmall,
+                          ),
+                          const SizedBox(height: Gap.xs),
+                          Text(
+                            'Sign in to the admin console',
+                            textAlign: TextAlign.center,
+                            style: t.textTheme.bodyMedium?.copyWith(
+                              color: t.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                          const SizedBox(height: Gap.lg),
+                          AnimatedSize(
+                            duration: Motion.normal,
+                            child: message == null
+                                ? const SizedBox(width: double.infinity)
+                                : FailureBanner(ServerFailure(message)),
+                          ),
+                          AppTextField(
+                            controller: _email,
+                            label: 'Email',
+                            prefixIcon: Icons.mail_outline,
+                            enabled: !_busy,
+                            keyboardType: TextInputType.emailAddress,
+                            autofillHints: const [
+                              AutofillHints.username,
+                              AutofillHints.email,
+                            ],
+                            textInputAction: TextInputAction.next,
+                            validator: (v) => (v == null || !v.contains('@'))
+                                ? 'Enter your email'
+                                : null,
+                          ),
+                          const SizedBox(height: Gap.md),
+                          AppTextField(
+                            controller: _password,
+                            label: 'Password',
+                            prefixIcon: Icons.lock_outline,
+                            enabled: !_busy,
+                            obscureText: _obscure,
+                            autofillHints: const [AutofillHints.password],
+                            textInputAction: TextInputAction.done,
+                            onFieldSubmitted: (_) => _submit(),
+                            suffix: IconButton(
+                              tooltip: _obscure
+                                  ? 'Show password'
+                                  : 'Hide password',
+                              icon: Icon(
+                                _obscure
+                                    ? Icons.visibility_outlined
+                                    : Icons.visibility_off_outlined,
+                              ),
+                              onPressed: () =>
+                                  setState(() => _obscure = !_obscure),
+                            ),
+                            validator: (v) => (v == null || v.isEmpty)
+                                ? 'Enter your password'
+                                : null,
+                          ),
+                          const SizedBox(height: Gap.lg),
+                          SubmitButton(
+                            label: 'Sign in',
+                            busy: _busy,
+                            onPressed: _submit,
+                            expand: true,
+                          ),
                         ],
-                        textInputAction: TextInputAction.next,
-                        decoration: const InputDecoration(
-                          labelText: 'Email',
-                          prefixIcon: Icon(Icons.mail_outline),
-                        ),
-                        validator: (v) => (v == null || !v.contains('@'))
-                            ? 'Enter your email'
-                            : null,
                       ),
-                      const SizedBox(height: Gap.md),
-                      TextFormField(
-                        controller: _password,
-                        obscureText: _obscure,
-                        autofillHints: const [AutofillHints.password],
-                        textInputAction: TextInputAction.done,
-                        onFieldSubmitted: (_) => _submit(),
-                        decoration: InputDecoration(
-                          labelText: 'Password',
-                          prefixIcon: const Icon(Icons.lock_outline),
-                          suffixIcon: IconButton(
-                            tooltip: _obscure
-                                ? 'Show password'
-                                : 'Hide password',
-                            icon: Icon(
-                              _obscure
-                                  ? Icons.visibility_outlined
-                                  : Icons.visibility_off_outlined,
-                            ),
-                            onPressed: () =>
-                                setState(() => _obscure = !_obscure),
-                          ),
-                        ),
-                        validator: (v) => (v == null || v.isEmpty)
-                            ? 'Enter your password'
-                            : null,
-                      ),
-                      const SizedBox(height: Gap.lg),
-                      FilledButton(
-                        onPressed: _busy ? null : _submit,
-                        child: _busy
-                            ? const SizedBox(
-                                height: 20,
-                                width: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              )
-                            : const Text('Sign in'),
-                      ),
-                    ],
+                    ),
                   ),
                 ),
               ),

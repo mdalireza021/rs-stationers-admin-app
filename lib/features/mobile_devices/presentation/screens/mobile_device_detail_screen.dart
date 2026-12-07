@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/ui/page_title.dart';
 import '../../../../core/error/failures.dart';
 import '../../../../core/format.dart';
 import '../../../../core/ui/tokens.dart';
@@ -22,22 +23,22 @@ class MobileDeviceDetailScreen extends ConsumerWidget {
     // go back to a fresh list.
     ref.listen(provider, (_, next) {
       if (next.isLoading || next.error is! NotFoundFailure) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('This device record no longer exists.')),
-      );
+      AppToast.info(context, 'This device record no longer exists.');
       ref.read(mobileDevicesControllerProvider.notifier).refresh();
       context.canPop() ? context.pop() : context.go('/mobile-devices');
     });
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Mobile device')),
+      appBar: AppBar(
+        title: const PageTitle('Mobile device', section: 'Mobile devices'),
+      ),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 720),
           child: ref
               .watch(provider)
               .when(
-                loading: () => const SkeletonList(count: 6),
+                loading: () => const DetailSkeleton(),
                 error: (e, _) => ErrorState(
                   error: e,
                   onRetry: () => ref.invalidate(provider),
@@ -66,9 +67,7 @@ class _Fields extends StatelessWidget {
               onPressed: () async {
                 await Clipboard.setData(ClipboardData(text: value));
                 if (!context.mounted) return;
-                ScaffoldMessenger.of(
-                  context,
-                ).showSnackBar(SnackBar(content: Text('$label copied')));
+                AppToast.success(context, '$label copied');
               },
             )
           : null,

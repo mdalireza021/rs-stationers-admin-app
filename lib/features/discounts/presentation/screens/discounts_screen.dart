@@ -21,6 +21,41 @@ class DiscountsScreen extends StatelessWidget {
           options: {'true': 'Active', 'false': 'Inactive'},
         ),
       ],
+      columns: [
+        TableColumnSpec.text<DiscountSummary>(
+          'Name',
+          (d) => d.name,
+          flex: 4,
+          strong: true,
+        ),
+        TableColumnSpec.text<DiscountSummary>(
+          'Coupon',
+          (d) => d.couponCode ?? '—',
+          flex: 2,
+        ),
+        TableColumnSpec.text<DiscountSummary>(
+          'Discount',
+          (d) => d.usePercentage
+              ? '${d.discountPercentage}%'
+              : formatTaka(d.discountAmount),
+          flex: 2,
+          numeric: true,
+        ),
+        TableColumnSpec.text<DiscountSummary>(
+          'Used',
+          (d) => '${d.timesUsed}×',
+          width: 72,
+          numeric: true,
+        ),
+        TableColumnSpec<DiscountSummary>(
+          'State',
+          (_, d) => StatusBadge(
+            d.active ? 'Active' : 'Inactive',
+            tone: d.active ? BadgeTone.success : BadgeTone.neutral,
+          ),
+          flex: 2,
+        ),
+      ],
       itemBuilder: (context, item) => ListCard(
         title: item.name,
         subtitle:

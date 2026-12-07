@@ -26,6 +26,39 @@ class CurrentCartsScreen extends StatelessWidget {
           options: {'customer': 'Customers', 'guest': 'Guests'},
         ),
       ],
+      columns: [
+        TableColumnSpec.text<CartSummary>(
+          'Owner',
+          (c) =>
+              c.customerName ??
+              c.customerEmail ??
+              'Guest ${c.deviceIdHint ?? ''}',
+          flex: 4,
+          strong: true,
+        ),
+        TableColumnSpec<CartSummary>(
+          'Type',
+          (_, c) => StatusBadge(c.ownerType == 'guest' ? 'Guest' : 'Customer'),
+          flex: 2,
+        ),
+        TableColumnSpec.text<CartSummary>(
+          'Items',
+          (c) => '${c.totalQuantity}',
+          width: 72,
+          numeric: true,
+        ),
+        TableColumnSpec.text<CartSummary>(
+          'Subtotal',
+          (c) => formatTaka(c.subTotal),
+          flex: 2,
+          numeric: true,
+        ),
+        TableColumnSpec.text<CartSummary>(
+          'Updated',
+          (c) => formatDhakaDateTime(c.updatedAt),
+          flex: 3,
+        ),
+      ],
       itemBuilder: (context, item) => ListCard(
         title:
             item.customerName ??

@@ -18,7 +18,34 @@ lib/
   shell/      area registry and adaptive navigation shell
 ```
 
-Dependencies point inward: presentation → domain ← data.
+Dependencies point inward: presentation → domain ← data. Platform plugins
+(`file_picker`, `path_provider`, `share_plus`) are only used in `core/files/data/`,
+behind the interfaces in `core/files/domain/`.
+
+## UI kit (`lib/core/ui/`)
+
+Use these instead of building one-off widgets:
+
+| Need | Use |
+| --- | --- |
+| Colors, type, status colors | `theme.dart` (`context.appColors`), `typography.dart` (`.tabular` for numbers) |
+| Spacing, radii, motion, widths | `tokens.dart` (`Gap`, `Radii`, `Motion`, `ContentWidth`) |
+| Loading placeholders | `shimmer.dart`: `ListSkeleton`, `TableSkeleton`, `FormSkeleton`, `DetailSkeleton`, `KpiSkeleton` |
+| Empty, error, no access | `widgets.dart`: `EmptyState`, `ErrorState`, `NoAccessState` |
+| Toasts and dialogs | `feedback.dart`: `AppToast`, `confirmDialog(destructive:, requireText:)`, `showBlockingProgress` |
+| Forms | `forms/forms.dart`: `AppFormScaffold`, `FormSection`, `AppTextField`, `MoneyField`, `IntField`, `SwitchField`, `Validators`, and `FormSubmitMixin` (validate, busy state, server field errors, unsaved-changes guard) |
+| Lists | `paged_list.dart`: `PagedListScreen` (pass `columns` for a table with page numbers at 900 px and wider; phones keep infinite scroll), `SimpleListScreen`, `PaginationBar` |
+| Files | `files/image_upload_field.dart`, `files/download_button.dart`; feature wrappers `PictureField` and `ExportCsvButton` |
+
+Exports hold customer details, so they are written to a temporary file, handed to the
+share sheet and deleted. Leftovers are removed on sign-out and on the next start.
+Forms hold Save back while a picture uploads, and a form inside the shell reports
+unsaved edits through `unsavedChangesProvider` so the menus can ask first.
+
+### Fonts
+
+The theme uses **Inter** 4.1, bundled from the rsms/inter release in `assets/fonts/`
+(Regular, Medium, SemiBold and Bold) under the SIL Open Font License (`OFL.txt`).
 
 ## API notes
 

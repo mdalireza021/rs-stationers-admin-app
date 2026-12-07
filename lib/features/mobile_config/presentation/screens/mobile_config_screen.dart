@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
-import '../../../../core/error/failures.dart';
-import '../../../../core/result.dart';
+import '../../../../core/ui/forms/forms.dart';
+import '../../../../core/ui/forms/unsaved_changes.dart';
 import '../../../../core/ui/tokens.dart';
 import '../../../../core/ui/widgets.dart';
 import '../../domain/entities/mobile_config.dart';
@@ -17,7 +18,7 @@ class MobileConfigScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) => ref
       .watch(mobileConfigProvider)
       .when(
-        loading: () => const SkeletonList(),
+        loading: () => const FormSkeleton(),
         error: (e, _) => ErrorState(
           error: e,
           onRetry: () => ref.invalidate(mobileConfigProvider),
@@ -54,8 +55,21 @@ class _ConfigForm extends ConsumerStatefulWidget {
   ConsumerState<_ConfigForm> createState() => _ConfigFormState();
 }
 
-class _ConfigFormState extends ConsumerState<_ConfigForm> {
-  final _key = GlobalKey<FormState>();
+class _ConfigFormState extends ConsumerState<_ConfigForm>
+    with FormSubmitMixin<_ConfigForm> {
+  @override
+  String get fallbackLocation => '/mobile-config';
+
+  @override
+  Iterable<String> get serverFieldKeys => const [
+    'sliderAutoPlayTimeout',
+    'androidVersion',
+    'playStoreUrl',
+    'iosVersion',
+    'appStoreUrl',
+    'logoUrl',
+    'countryCode',
+  ];
 
   /// What the server holds, to tell which risky switches are being turned on.
   late MobileConfig _saved = widget.loaded;
@@ -83,9 +97,6 @@ class _ConfigFormState extends ConsumerState<_ConfigForm> {
   late final _appStore = TextEditingController(text: _app.appStoreUrl);
   late final _logo = TextEditingController(text: _app.logoUrl);
   late final _country = TextEditingController(text: _app.countryCode);
-
-  bool _saving = false;
-  Failure? _failure;
 
   @override
   void dispose() {
@@ -161,11 +172,7 @@ class _ConfigFormState extends ConsumerState<_ConfigForm> {
   }
 
   Future<void> _save() async {
-    setState(() => _failure = null);
-    if (!_key.currentState!.validate()) {
-      _toast('Check the highlighted fields');
-      return;
-    }
+    if (saving || !await validateAndReveal() || !mounted) return;
     final next = _build();
     final warnings = _warnings(next);
     if (warnings.isNotEmpty &&
@@ -174,82 +181,62 @@ class _ConfigFormState extends ConsumerState<_ConfigForm> {
           title: 'Save these changes?',
           message: warnings.join('\n\n'),
           confirm: 'Save',
+          icon: Icons.warning_amber_rounded,
         )) {
       return;
     }
     if (!mounted) return;
-    setState(() => _saving = true);
     final store = next.store;
-    final r = await ref.read(saveMobileConfigUseCaseProvider)(
-      MobileConfig(
-        next.app,
-        store != null && _storeChanged(store) ? store : null,
+    await submit(
+      () => ref.read(saveMobileConfigUseCaseProvider)(
+        MobileConfig(
+          next.app,
+          store != null && _storeChanged(store) ? store : null,
+        ),
       ),
+      leaveOnSuccess: false,
+      successMessage: 'Configuration saved',
+      onSuccess: (_) => setState(() {
+        _saved = next;
+        _country.text = next.app.countryCode ?? '';
+      }),
     );
-    if (!mounted) return;
-    setState(() {
-      _saving = false;
-      switch (r) {
-        case Ok():
-          _saved = next;
-          _country.text = next.app.countryCode ?? '';
-        case Err(:final failure):
-          _failure = failure;
-      }
-    });
-    if (r is Ok) _toast('Configuration saved');
   }
-
-  void _toast(String m) => ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(m)));
-
-  Widget _section(String title, List<Widget> children) => Card(
-    margin: const EdgeInsets.only(bottom: Gap.md),
-    child: Padding(
-      padding: const EdgeInsets.all(Gap.md),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: Gap.sm,
-        children: [
-          Text(title, style: Theme.of(context).textTheme.titleMedium),
-          ...children,
-        ],
-      ),
-    ),
-  );
 
   Widget _switch(
     String title,
     bool value,
     ValueChanged<bool> onChanged, [
     String? subtitle,
-  ]) => SwitchListTile(
-    contentPadding: EdgeInsets.zero,
-    title: Text(title),
-    subtitle: subtitle == null ? null : Text(subtitle),
+  ]) => SwitchField(
+    label: title,
+    description: subtitle,
     value: value,
-    onChanged: _saving ? null : (v) => setState(() => onChanged(v)),
+    onChanged: saving
+        ? null
+        : (v) {
+            setState(() => onChanged(v));
+            markDirty();
+          },
   );
 
   Widget _field(
     String label,
     TextEditingController controller, {
+    required String key,
     String? helper,
     TextInputType? keyboard,
-    FormFieldValidator<String>? validator,
-  }) => TextFormField(
+    FieldValidator? validator,
+  }) => AppTextField(
     controller: controller,
-    enabled: !_saving,
+    label: label,
+    enabled: !saving,
     keyboardType: keyboard,
     autocorrect: false,
-    decoration: InputDecoration(
-      labelText: label,
-      helperText: helper,
-      helperMaxLines: 2,
-      errorMaxLines: 2,
-    ),
+    helper: helper,
     validator: validator,
+    serverError: fieldError(key),
+    onChanged: (_) => clearFieldError(key),
   );
 
   @override
@@ -259,109 +246,138 @@ class _ConfigFormState extends ConsumerState<_ConfigForm> {
       padding: const EdgeInsets.all(Gap.md),
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 720),
+          constraints: const BoxConstraints(maxWidth: ContentWidth.form),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _section('Home page', [
-                _switch('Show slider', _slider, (v) => _slider = v),
-                _switch('Slider plays by itself', _autoPlay, (v) {
-                  _autoPlay = v;
-                }),
-                _field(
-                  'Seconds between slides',
-                  _timeout,
-                  keyboard: TextInputType.number,
-                  validator: (v) {
-                    final n = int.tryParse((v ?? '').trim());
-                    return n != null && n >= 1 && n <= 60
-                        ? null
-                        : 'A whole number from 1 to 60';
-                  },
-                ),
-                _switch('Featured products', _featured, (v) => _featured = v),
-                _switch('Bestsellers', _bestsellers, (v) => _bestsellers = v),
-                _switch('Category products', _categories, (v) {
-                  _categories = v;
-                }),
-                _switch('Brands', _brands, (v) => _brands = v),
-              ]),
-              _section('Android app', [
-                _field(
-                  'Latest Android version',
-                  _androidVersion,
-                  validator: _validateVersion,
-                ),
-                _switch(
-                  'Force Android update',
-                  _androidForce,
-                  (v) => _androidForce = v,
-                  'Older apps must update before they can be used',
-                ),
-                _field(
-                  'Play Store URL',
-                  _playStore,
-                  keyboard: TextInputType.url,
-                  validator: _validateUrl,
-                ),
-              ]),
-              _section('iOS app', [
-                _field(
-                  'Latest iOS version',
-                  _iosVersion,
-                  validator: _validateVersion,
-                ),
-                _switch(
-                  'Force iOS update',
-                  _iosForce,
-                  (v) => _iosForce = v,
-                  'Older apps must update before they can be used',
-                ),
-                _field(
-                  'App Store URL',
-                  _appStore,
-                  keyboard: TextInputType.url,
-                  validator: _validateUrl,
-                ),
-              ]),
-              _section('General', [
-                _field(
-                  'Logo URL',
-                  _logo,
-                  helper: "Empty uses the app's built-in logo",
-                  keyboard: TextInputType.url,
-                  validator: _validateUrl,
-                ),
-                if (_app.countryCode != null)
+              FormSection(
+                title: 'Home page',
+                children: [
+                  _switch('Show slider', _slider, (v) => _slider = v),
+                  _switch('Slider plays by itself', _autoPlay, (v) {
+                    _autoPlay = v;
+                  }),
                   _field(
-                    'Country code',
-                    _country,
-                    helper: 'A dial code like +880, or two letters like BD',
-                    validator: (v) =>
-                        _countryCode.hasMatch((v ?? '').trim().toUpperCase())
-                        ? null
-                        : 'Use +880, BD, or leave empty',
+                    'Seconds between slides',
+                    _timeout,
+                    key: 'sliderAutoPlayTimeout',
+                    keyboard: TextInputType.number,
+                    validator: (v) {
+                      final n = int.tryParse((v ?? '').trim());
+                      return n != null && n >= 1 && n <= 60
+                          ? null
+                          : 'A whole number from 1 to 60';
+                    },
                   ),
-              ]),
-              if (_store != null)
-                _section('Store switches', [
-                  _switch('Shopping cart', _cart, (v) => _cart = v),
-                  _switch('Wishlist', _wishlist, (v) => _wishlist = v),
+                  _switch('Featured products', _featured, (v) => _featured = v),
+                  _switch('Bestsellers', _bestsellers, (v) => _bestsellers = v),
+                  _switch('Category products', _categories, (v) {
+                    _categories = v;
+                  }),
+                  _switch('Brands', _brands, (v) => _brands = v),
+                ],
+              ),
+              FormSection(
+                title: 'Android app',
+                children: [
+                  _field(
+                    'Latest Android version',
+                    _androidVersion,
+                    key: 'androidVersion',
+                    validator: _validateVersion,
+                  ),
                   _switch(
-                    'Store closed',
-                    _closed,
-                    (v) => _closed = v,
-                    'Browsing works, ordering does not',
+                    'Force Android update',
+                    _androidForce,
+                    (v) => _androidForce = v,
+                    'Older apps must update before they can be used',
                   ),
-                ]),
+                  _field(
+                    'Play Store URL',
+                    _playStore,
+                    key: 'playStoreUrl',
+                    keyboard: TextInputType.url,
+                    validator: _validateUrl,
+                  ),
+                ],
+              ),
+              FormSection(
+                title: 'iOS app',
+                children: [
+                  _field(
+                    'Latest iOS version',
+                    _iosVersion,
+                    key: 'iosVersion',
+                    validator: _validateVersion,
+                  ),
+                  _switch(
+                    'Force iOS update',
+                    _iosForce,
+                    (v) => _iosForce = v,
+                    'Older apps must update before they can be used',
+                  ),
+                  _field(
+                    'App Store URL',
+                    _appStore,
+                    key: 'appStoreUrl',
+                    keyboard: TextInputType.url,
+                    validator: _validateUrl,
+                  ),
+                ],
+              ),
+              FormSection(
+                title: 'General',
+                children: [
+                  _field(
+                    'Logo URL',
+                    _logo,
+                    key: 'logoUrl',
+                    helper: "Empty uses the app's built-in logo",
+                    keyboard: TextInputType.url,
+                    validator: _validateUrl,
+                  ),
+                  if (_app.countryCode != null)
+                    _field(
+                      'Country code',
+                      _country,
+                      key: 'countryCode',
+                      helper: 'A dial code like +880, or two letters like BD',
+                      validator: (v) =>
+                          _countryCode.hasMatch((v ?? '').trim().toUpperCase())
+                          ? null
+                          : 'Use +880, BD, or leave empty',
+                    ),
+                ],
+              ),
+              if (_store != null)
+                FormSection(
+                  title: 'Store switches',
+                  children: [
+                    _switch('Shopping cart', _cart, (v) => _cart = v),
+                    _switch('Wishlist', _wishlist, (v) => _wishlist = v),
+                    _switch(
+                      'Store closed',
+                      _closed,
+                      (v) => _closed = v,
+                      'Browsing works, ordering does not',
+                    ),
+                  ],
+                ),
             ],
           ),
         ),
       ),
     );
 
-    return Form(
-      key: _key,
+    final unsaved = ref.watch(unsavedChangesProvider.notifier);
+    if (ref.read(unsavedChangesProvider) != dirty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unsaved.state = dirty;
+      });
+    }
+    final content = Form(
+      key: formKey,
+      onChanged: markDirty,
       child: Column(
         children: [
           Expanded(child: form),
@@ -371,22 +387,23 @@ class _ConfigFormState extends ConsumerState<_ConfigForm> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 // Next to the button, so a failed save is always in view.
-                if (_failure != null) FailureBanner(_failure!),
-                FilledButton(
-                  onPressed: _saving ? null : _save,
-                  child: _saving
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Text('Save'),
+                if (failure != null) FailureBanner(failure!),
+                SubmitButton(
+                  label: 'Save',
+                  busy: saving,
+                  onPressed: _save,
+                  expand: true,
                 ),
               ],
             ),
           ),
         ],
       ),
+    );
+    return UnsavedChangesGuard(
+      dirty: dirty,
+      onLeave: () => context.go('/'),
+      child: content,
     );
   }
 }

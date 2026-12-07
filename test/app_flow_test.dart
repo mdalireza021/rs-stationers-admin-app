@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:rs_sta_admin_app/core/error/failures.dart';
 import 'package:rs_sta_admin_app/core/permissions.dart';
 import 'package:rs_sta_admin_app/core/providers.dart';
@@ -90,7 +91,7 @@ void main() {
   testWidgets('signed-out users see the login screen', (t) async {
     await t.pumpWidget(_app(_FakeAuth()));
     await t.pumpAndSettle();
-    expect(find.text('Admin sign in'), findsOneWidget);
+    expect(find.text('Sign in to the admin console'), findsOneWidget);
   });
 
   testWidgets('wrong password shows the server message and stays on login', (
@@ -100,7 +101,7 @@ void main() {
     await t.pumpAndSettle();
     await _signIn(t, 'wrong');
     expect(find.text('Wrong email or password'), findsOneWidget);
-    expect(find.text('Admin sign in'), findsOneWidget);
+    expect(find.text('Sign in to the admin console'), findsOneWidget);
   });
 
   testWidgets('a non-administrator is refused with a clear message', (t) async {
@@ -189,4 +190,44 @@ void main() {
     );
     expect(find.text('More'), findsOneWidget);
   });
+
+  testWidgets(
+    'the side menu filters, collapses to icons and shows a breadcrumb',
+    (t) async {
+      t.view.physicalSize = const Size(1400, 1000);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      SharedPreferences.setMockInitialValues({});
+
+      await t.pumpWidget(_app(_FakeAuth()));
+      await t.pumpAndSettle();
+      await _signIn(t, 'right');
+      expect(find.text('Overview'), findsWidgets); // breadcrumb group
+
+      await t.enterText(
+        find.widgetWithText(TextField, 'Find a section'),
+        'brand',
+      );
+      await t.pumpAndSettle();
+      expect(find.widgetWithText(ListTile, 'Brands'), findsOneWidget);
+      expect(find.widgetWithText(ListTile, 'Orders'), findsNothing);
+
+      await t.tap(find.byTooltip('Collapse menu'));
+      await t.pumpAndSettle();
+      expect(find.byTooltip('Expand menu'), findsOneWidget);
+      expect(find.widgetWithText(ListTile, 'Brands'), findsNothing);
+      expect(find.byTooltip('Orders'), findsOneWidget); // icon with tooltip
+
+      await t.tap(find.byTooltip('Orders'));
+      await t.pumpAndSettle();
+      expect(find.text('Sales'), findsOneWidget); // Sales › Orders
+
+      // A7: widening again must not overflow part-way through the animation.
+      await t.tap(find.byTooltip('Expand menu'));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 20));
+      expect(t.takeException(), isNull);
+      await t.pumpAndSettle();
+    },
+  );
 }

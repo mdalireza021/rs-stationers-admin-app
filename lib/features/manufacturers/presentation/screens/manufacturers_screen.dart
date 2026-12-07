@@ -20,6 +20,28 @@ class ManufacturersScreen extends StatelessWidget {
       ),
       body: SimpleListScreen<ManufacturerSummary>(
         provider: manufacturersListProvider,
+        onRowTap: (m) => context.push('/manufacturers/${m.manufacturerId}'),
+        columns: [
+          TableColumnSpec.text<ManufacturerSummary>(
+            'Name',
+            (m) => m.name,
+            flex: 4,
+            strong: true,
+          ),
+          TableColumnSpec.text<ManufacturerSummary>(
+            'Slug',
+            (m) => '/${m.seName}',
+            flex: 4,
+          ),
+          TableColumnSpec<ManufacturerSummary>(
+            'State',
+            (_, m) => StatusBadge(
+              m.published ? 'Published' : 'Hidden',
+              tone: m.published ? BadgeTone.success : BadgeTone.neutral,
+            ),
+            flex: 2,
+          ),
+        ],
         itemBuilder: (context, item) => ListCard(
           onTap: () => context.push('/manufacturers/${item.manufacturerId}'),
           title: item.name,

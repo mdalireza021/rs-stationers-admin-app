@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../core/error/failures.dart';
 import '../../../../core/result.dart';
-import '../../../../core/ui/tokens.dart';
+import '../../../../core/ui/forms/forms.dart';
 import '../../../../core/ui/widgets.dart';
 import '../../domain/entities/manufacturer_detail.dart';
 import '../../domain/usecases/manufacturer_use_cases.dart';
+import '../../../pictures/presentation/widgets/picture_field.dart';
 import '../providers/manufacturers_providers.dart';
 
 /// Creates a brand ([manufacturerId] null) or edits one.
@@ -24,7 +24,7 @@ class ManufacturerFormScreen extends ConsumerWidget {
         .when(
           loading: () => Scaffold(
             appBar: AppBar(title: const Text('Edit brand')),
-            body: const SkeletonList(),
+            body: const FormSkeleton(),
           ),
           error: (e, _) => Scaffold(
             appBar: AppBar(title: const Text('Edit brand')),
@@ -46,8 +46,8 @@ class _BrandForm extends ConsumerStatefulWidget {
   ConsumerState<_BrandForm> createState() => _BrandFormState();
 }
 
-class _BrandFormState extends ConsumerState<_BrandForm> {
-  final _key = GlobalKey<FormState>();
+class _BrandFormState extends ConsumerState<_BrandForm>
+    with FormSubmitMixin<_BrandForm> {
   late final ManufacturerInput _src =
       widget.existing?.input ?? const ManufacturerInput(name: '');
   late final _name = TextEditingController(text: _src.name);
@@ -56,10 +56,20 @@ class _BrandFormState extends ConsumerState<_BrandForm> {
   late final _picture = TextEditingController(text: _src.pictureUrl ?? '');
   late final _order = TextEditingController(text: '${_src.displayOrder}');
   late bool _published = _src.published;
-  bool _saving = false;
-  Failure? _failure;
 
   bool get _editing => widget.existing != null;
+
+  @override
+  String get fallbackLocation => '/manufacturers';
+
+  @override
+  Iterable<String> get serverFieldKeys => const [
+    'name',
+    'seName',
+    'description',
+    'pictureUrl',
+    'displayOrder',
+  ];
 
   @override
   void dispose() {
@@ -83,40 +93,20 @@ class _BrandFormState extends ConsumerState<_BrandForm> {
     displayOrder: int.tryParse(_order.text.trim()) ?? 0,
   );
 
-  void _toast(String m) => ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(m)));
-
-  void _leave() =>
-      context.canPop() ? context.pop() : context.go('/manufacturers');
-
-  Future<void> _save() async {
-    if (!_key.currentState!.validate()) return;
-    setState(() {
-      _saving = true;
-      _failure = null;
-    });
-    final r = await ref.read(saveManufacturerUseCaseProvider)(
+  Future<void> _save() => submit(
+    () => ref.read(saveManufacturerUseCaseProvider)(
       SaveManufacturerParams(_build(), id: widget.existing?.manufacturerId),
-    );
-    if (!mounted) return;
-    switch (r) {
-      case Ok():
-        ref.invalidate(manufacturersListProvider);
-        if (_editing) {
-          ref.invalidate(
-            manufacturerDetailProvider(widget.existing!.manufacturerId),
-          );
-        }
-        _toast(_editing ? 'Brand saved' : 'Brand created');
-        _leave();
-      case Err(:final failure):
-        setState(() {
-          _saving = false;
-          _failure = failure;
-        });
-    }
-  }
+    ),
+    successMessage: _editing ? 'Brand saved' : 'Brand created',
+    onSuccess: (_) {
+      ref.invalidate(manufacturersListProvider);
+      if (_editing) {
+        ref.invalidate(
+          manufacturerDetailProvider(widget.existing!.manufacturerId),
+        );
+      }
+    },
+  );
 
   Future<void> _delete() async {
     final m = widget.existing!;
@@ -125,134 +115,114 @@ class _BrandFormState extends ConsumerState<_BrandForm> {
       title: 'Delete brand',
       message: '"${m.name}" leaves the store and the admin lists.',
       confirm: 'Delete',
+      destructive: true,
+      icon: Icons.delete_outline_rounded,
     )) {
       return;
     }
-    setState(() => _saving = true);
-    final r = await ref.read(deleteManufacturerUseCaseProvider)(
-      m.manufacturerId,
+    final r = await runBusy(
+      () => ref.read(deleteManufacturerUseCaseProvider)(m.manufacturerId),
     );
-    if (!mounted) return;
+    if (!mounted || r == null) return;
     switch (r) {
       case Ok():
         ref.invalidate(manufacturersListProvider);
-        _toast('Brand deleted');
+        AppToast.success(context, 'Brand deleted');
         context.go('/manufacturers');
       case Err(:final failure):
-        setState(() => _saving = false);
-        _toast(failure.message);
+        AppToast.error(context, failure.message);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        leading: BackButton(onPressed: _leave),
-        title: Text(_editing ? 'Edit brand' : 'New brand'),
-        actions: [
-          if (_editing)
-            PopupMenuButton<String>(
-              enabled: !_saving,
-              onSelected: (_) => _delete(),
-              itemBuilder: (_) => const [
-                PopupMenuItem(value: 'delete', child: Text('Delete')),
-              ],
-            ),
-          Padding(
-            padding: const EdgeInsets.only(right: Gap.sm),
-            child: FilledButton(
-              onPressed: _saving ? null : _save,
-              child: _saving
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Text('Save'),
-            ),
+    return AppFormScaffold(
+      section: 'Brands',
+      title: _editing ? 'Edit brand' : 'New brand',
+      formKey: formKey,
+      saving: saving,
+      uploading: uploading,
+      dirty: dirty,
+      failure: failure,
+      onChanged: markDirty,
+      onSave: _save,
+      onLeave: leave,
+      menu: [
+        if (_editing)
+          FormMenuAction(
+            'Delete',
+            _delete,
+            icon: Icons.delete_outline_rounded,
+            destructive: true,
           ),
-        ],
-      ),
-      body: Form(
-        key: _key,
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 720),
-            child: ListView(
-              padding: const EdgeInsets.all(Gap.md),
-              children: [
-                if (_failure != null) FailureBanner(_failure!),
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(Gap.md),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      spacing: Gap.sm,
-                      children: [
-                        TextFormField(
-                          controller: _name,
-                          maxLength: 400,
-                          decoration: const InputDecoration(
-                            labelText: 'Name *',
-                          ),
-                          validator: (v) => (v == null || v.trim().isEmpty)
-                              ? 'Required'
-                              : null,
-                        ),
-                        TextFormField(
-                          controller: _seName,
-                          maxLength: 400,
-                          decoration: InputDecoration(
-                            labelText: 'URL slug',
-                            helperText: _editing
-                                ? 'Must be unused by any product, category or brand'
-                                : 'Left blank, made from the name',
-                          ),
-                        ),
-                        TextFormField(
-                          controller: _description,
-                          maxLines: 5,
-                          decoration: const InputDecoration(
-                            labelText: 'Description (HTML)',
-                          ),
-                        ),
-                        TextFormField(
-                          controller: _picture,
-                          keyboardType: TextInputType.url,
-                          decoration: const InputDecoration(
-                            labelText: 'Picture URL',
-                          ),
-                        ),
-                        TextFormField(
-                          controller: _order,
-                          keyboardType: TextInputType.number,
-                          decoration: const InputDecoration(
-                            labelText: 'Display order',
-                            helperText: 'Lowest first',
-                          ),
-                          validator: (v) {
-                            final t = (v ?? '').trim();
-                            return t.isEmpty || int.tryParse(t) != null
-                                ? null
-                                : 'Whole number';
-                          },
-                        ),
-                        SwitchListTile(
-                          contentPadding: EdgeInsets.zero,
-                          title: const Text('Published'),
-                          value: _published,
-                          onChanged: (v) => setState(() => _published = v),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
+      ],
+      children: [
+        FormSection(
+          title: 'Details',
+          children: [
+            AppTextField(
+              controller: _name,
+              label: 'Name',
+              required: true,
+              maxLength: 400,
+              serverError: fieldError('name'),
+              onChanged: (_) => clearFieldError('name'),
             ),
-          ),
+            AppTextField(
+              controller: _seName,
+              label: 'URL slug',
+              maxLength: 400,
+              serverError: fieldError('seName'),
+              onChanged: (_) => clearFieldError('seName'),
+              helper: _editing
+                  ? 'Must be unused by any product, category or brand'
+                  : 'Left blank, made from the name',
+            ),
+            FormFull(
+              AppTextField(
+                controller: _description,
+                label: 'Description (HTML)',
+                maxLines: 5,
+                minLines: 3,
+                serverError: fieldError('description'),
+              ),
+            ),
+          ],
         ),
-      ),
+        FormSection(
+          title: 'Display',
+          children: [
+            FormFull(
+              PictureField(
+                url: _picture.text.trim().isEmpty ? null : _picture.text.trim(),
+                enabled: !saving,
+                errorText: fieldError('pictureUrl'),
+                onBusyChanged: setUploading,
+                onChanged: (u) {
+                  setState(() => _picture.text = u ?? '');
+                  clearFieldError('pictureUrl');
+                  markDirty();
+                },
+              ),
+            ),
+            IntField(
+              controller: _order,
+              label: 'Display order',
+              helper: 'Lowest first',
+              serverError: fieldError('displayOrder'),
+            ),
+            SwitchField(
+              label: 'Published',
+              description: 'Shown in the store',
+              value: _published,
+              onChanged: (v) {
+                setState(() => _published = v);
+                markDirty();
+              },
+            ),
+          ],
+        ),
+      ],
     );
   }
 }

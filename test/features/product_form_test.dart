@@ -191,11 +191,11 @@ void main() {
     final repo = await _pump(t);
     await t.tap(find.text('Save'));
     await t.pumpAndSettle();
-    expect(find.text('Required'), findsOneWidget);
+    expect(find.text('Required'), findsNWidgets(2)); // name and price
     expect(repo.saved, isEmpty);
 
     await t.enterText(find.widgetWithText(TextFormField, 'Name *'), 'Pen');
-    await t.enterText(find.widgetWithText(TextFormField, 'Price (৳) *'), '-5');
+    await t.enterText(find.widgetWithText(TextFormField, 'Price *'), '-5');
     await t.tap(find.text('Save'));
     await t.pumpAndSettle();
     expect(find.text('Not below 0'), findsOneWidget);
@@ -205,10 +205,7 @@ void main() {
   testWidgets('creating sends stock and published', (t) async {
     final repo = await _pump(t);
     await t.enterText(find.widgetWithText(TextFormField, 'Name *'), 'Pen');
-    await t.enterText(
-      find.widgetWithText(TextFormField, 'Price (৳) *'),
-      '25.5',
-    );
+    await t.enterText(find.widgetWithText(TextFormField, 'Price *'), '25.5');
     await t.enterText(find.widgetWithText(TextFormField, 'Stock'), '40');
     await t.tap(find.text('Save'));
     await t.pumpAndSettle();

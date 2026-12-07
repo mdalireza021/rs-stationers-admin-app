@@ -103,6 +103,10 @@ Failure mapError(Object error) {
       return NotFoundFailure(message, details);
     case 409:
       return ConflictFailure(message, details);
+    case 413:
+      return PayloadTooLargeFailure(message, details);
+    case 502 || 503:
+      return ServiceUnavailableFailure(message, details);
     case 429:
       final retry = int.tryParse(res.headers.value('retry-after') ?? '');
       return RateLimitFailure(

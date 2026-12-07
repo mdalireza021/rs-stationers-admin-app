@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/error/failures.dart';
 import '../../../../core/format.dart';
 import '../../../../core/result.dart';
+import '../../../../core/ui/forms/forms.dart';
+import '../../../../core/ui/page_title.dart';
 import '../../../../core/ui/tokens.dart';
 import '../../../../core/ui/widgets.dart';
 import '../../domain/entities/order_detail.dart';
@@ -22,10 +24,6 @@ class OrderDetailScreen extends ConsumerStatefulWidget {
 class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
   bool _busy = false;
 
-  void _toast(String m) => ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(m)));
-
   /// Runs a change and reloads the order. A 409 means the order moved on
   /// (shipped elsewhere, edited by someone else), so show why and reload it.
   Future<void> _apply(
@@ -39,12 +37,13 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
     switch (r) {
       case Ok():
         ref.invalidate(orderDetailProvider(widget.orderId));
-        _toast(done);
+        AppToast.success(context, done);
       case Err(:final failure):
         if (failure is ConflictFailure) {
           ref.invalidate(orderDetailProvider(widget.orderId));
         }
-        _toast(
+        AppToast.error(
+          context,
           failure is ConflictFailure
               ? '${failure.details.isEmpty ? failure.message : failure.details.join(' ')} The order was reloaded.'
               : failure.message,
@@ -70,55 +69,10 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
     );
   }
 
-  Future<void> _addNote() async {
-    final text = TextEditingController();
-    var show = false;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (c) => StatefulBuilder(
-        builder: (c, set) => AlertDialog(
-          title: const Text('Add note'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: text,
-                maxLength: 2000,
-                maxLines: 4,
-                autofocus: true,
-                decoration: const InputDecoration(labelText: 'Note'),
-              ),
-              CheckboxListTile(
-                contentPadding: EdgeInsets.zero,
-                value: show,
-                onChanged: (v) => set(() => show = v ?? false),
-                title: const Text('Show to customer'),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(c, false),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(c, true),
-              child: const Text('Add'),
-            ),
-          ],
-        ),
-      ),
-    );
-    final note = text.text.trim();
-    text.dispose();
-    if (ok != true || note.isEmpty) return;
-    await _apply(
-      () => ref.read(addOrderNoteUseCaseProvider)(
-        AddOrderNoteParams(widget.orderId, note, displayToCustomer: show),
-      ),
-      'Note added',
-    );
-  }
+  Future<void> _addNote() => showDialog<void>(
+    context: context,
+    builder: (_) => _NoteDialog(orderId: widget.orderId),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -129,7 +83,10 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
           onPressed: () =>
               context.canPop() ? context.pop() : context.go('/orders'),
         ),
-        title: Text(detail.value?.customOrderNumber ?? 'Order'),
+        title: PageTitle(
+          detail.value?.customOrderNumber ?? 'Order',
+          section: 'Orders',
+        ),
         actions: [
           IconButton(
             tooltip: 'Add note',
@@ -151,7 +108,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
             : null,
       ),
       body: detail.when(
-        loading: () => const SkeletonList(),
+        loading: () => const DetailSkeleton(rows: 10),
         error: (e, _) => ErrorState(
           error: e,
           onRetry: () => ref.invalidate(orderDetailProvider(widget.orderId)),
@@ -341,4 +298,100 @@ class _Row extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Adds a note to an order. A failed save keeps the text on screen.
+class _NoteDialog extends ConsumerStatefulWidget {
+  const _NoteDialog({required this.orderId});
+  final int orderId;
+
+  @override
+  ConsumerState<_NoteDialog> createState() => _NoteDialogState();
+}
+
+class _NoteDialogState extends ConsumerState<_NoteDialog>
+    with FormSubmitMixin<_NoteDialog> {
+  final _note = TextEditingController();
+  bool _show = false;
+
+  @override
+  String get fallbackLocation => '/orders/${widget.orderId}';
+
+  @override
+  void dispose() {
+    _note.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() => submit(
+    () async {
+      final r = await ref.read(addOrderNoteUseCaseProvider)(
+        AddOrderNoteParams(
+          widget.orderId,
+          _note.text.trim(),
+          displayToCustomer: _show,
+        ),
+      );
+      if (r case Err(failure: ConflictFailure()) when mounted) {
+        ref.invalidate(orderDetailProvider(widget.orderId));
+      }
+      return r;
+    },
+    successMessage: 'Note added',
+    leaveOnSuccess: false,
+    onSuccess: (_) {
+      ref.invalidate(orderDetailProvider(widget.orderId));
+      Navigator.pop(context);
+    },
+  );
+
+  @override
+  Widget build(BuildContext context) => UnsavedChangesGuard(
+    dirty: dirty,
+    onLeave: () => Navigator.pop(context),
+    child: AlertDialog(
+      title: const Text('Add note'),
+      scrollable: true,
+      content: SizedBox(
+        width: 420,
+        child: Form(
+          key: formKey,
+          onChanged: markDirty,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (failure != null) FailureBanner(failure!),
+              AppTextField(
+                controller: _note,
+                label: 'Note',
+                required: true,
+                maxLength: 2000,
+                maxLines: 4,
+                enabled: !saving,
+              ),
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                value: _show,
+                onChanged: saving
+                    ? null
+                    : (v) {
+                        setState(() => _show = v ?? false);
+                        markDirty();
+                      },
+                title: const Text('Show to customer'),
+              ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: saving ? null : () => Navigator.maybePop(context),
+          child: const Text('Cancel'),
+        ),
+        SubmitButton(label: 'Add', busy: saving, onPressed: _save),
+      ],
+    ),
+  );
 }

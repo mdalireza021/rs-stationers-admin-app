@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/ui/forms/forms.dart';
+import '../../../../core/ui/page_title.dart';
 import '../../../../core/ui/tokens.dart';
 import '../../../../core/ui/widgets.dart';
 import '../../domain/entities/product_detail.dart';
@@ -64,6 +66,22 @@ class _VariantsEditorScreenState extends State<VariantsEditorScreen> {
   final _combos = <_ComboDraft>[];
   var _uid = 0;
   List<String> _errors = const [];
+  late final String _opened;
+
+  /// Everything the user can change, to tell whether leaving would lose it.
+  String _signature() => [
+    for (final a in _attrs)
+      [
+        a.id,
+        a.name,
+        a.type,
+        a.required,
+        for (final v in a.values)
+          [v.id, v.name, v.color, v.adjustment, v.preSelected],
+      ],
+    for (final c in _combos)
+      [c.uid, c.sel, c.sku, c.stock, c.price, c.oldPrice, c.locked?.length],
+  ].toString();
 
   @override
   void initState() {
@@ -105,6 +123,7 @@ class _VariantsEditorScreenState extends State<VariantsEditorScreen> {
       }
       _combos.add(d);
     }
+    _opened = _signature();
   }
 
   static String _fmt(double v) =>
@@ -114,10 +133,6 @@ class _VariantsEditorScreenState extends State<VariantsEditorScreen> {
 
   int _nextValueId(_AttrDraft a) =>
       a.values.fold(0, (m, v) => v.id > m ? v.id : m) + 1;
-
-  void _toast(String m) => ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(m)));
 
   void _addAttribute() => setState(() {
     _attrs.add(_AttrDraft(_nextAttrId())..values.add(_ValueDraft(1)));
@@ -198,7 +213,7 @@ class _VariantsEditorScreenState extends State<VariantsEditorScreen> {
           ],
     ];
     if (lists.isEmpty) {
-      _toast('Add a single-choice attribute with values first');
+      AppToast.info(context, 'Add a single-choice attribute with values first');
       return;
     }
     var all = <Map<int, int>>[{}];
@@ -211,11 +226,12 @@ class _VariantsEditorScreenState extends State<VariantsEditorScreen> {
     final existing = {for (final c in _combos) _comboKey(c.sel)};
     final fresh = all.where((m) => !existing.contains(_comboKey(m))).toList();
     if (fresh.isEmpty) {
-      _toast('Every combination already exists');
+      AppToast.info(context, 'Every combination already exists');
       return;
     }
     if (_combos.length + fresh.length > _maxGenerated) {
-      _toast(
+      AppToast.info(
+        context,
         'That would make more than $_maxGenerated variants. Remove some attributes or values first.',
       );
       return;
@@ -225,7 +241,7 @@ class _VariantsEditorScreenState extends State<VariantsEditorScreen> {
         _combos.add(_ComboDraft(_uid++)..sel.addAll(m));
       }
     });
-    _toast('Added ${fresh.length} variant(s)');
+    AppToast.success(context, 'Added ${fresh.length} variant(s)');
   }
 
   double? _price(String s) =>
@@ -332,9 +348,9 @@ class _VariantsEditorScreenState extends State<VariantsEditorScreen> {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    return Scaffold(
+    final page = Scaffold(
       appBar: AppBar(
-        title: const Text('Variants'),
+        title: const PageTitle('Variants', section: 'Products'),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: Gap.sm),
@@ -342,77 +358,86 @@ class _VariantsEditorScreenState extends State<VariantsEditorScreen> {
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(Gap.md),
-        children: [
-          if (_errors.isNotEmpty)
-            Container(
-              margin: const EdgeInsets.only(bottom: Gap.md),
-              padding: const EdgeInsets.all(Gap.md),
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.errorContainer,
-                borderRadius: BorderRadius.circular(Radii.md),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [for (final m in _errors) Text('• $m')],
-              ),
-            ),
-          Text('Attributes', style: text.titleMedium),
-          const SizedBox(height: Gap.xs),
-          Text(
-            'What shoppers choose, like Size or Colour. Changes apply to the product when you save it.',
-            style: text.bodySmall,
-          ),
-          for (final a in _attrs) _attrCard(a),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              onPressed: _addAttribute,
-              icon: const Icon(Icons.add),
-              label: const Text('Add attribute'),
-            ),
-          ),
-          const Divider(height: Gap.xl),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'Variants (${_combos.length})',
-                  style: text.titleMedium,
+      // The Form only reports edits, so the discard guard stays current.
+      body: Form(
+        onChanged: () => setState(() {}),
+        child: ListView(
+          padding: const EdgeInsets.all(Gap.md),
+          children: [
+            if (_errors.isNotEmpty)
+              Container(
+                margin: const EdgeInsets.only(bottom: Gap.md),
+                padding: const EdgeInsets.all(Gap.md),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.errorContainer,
+                  borderRadius: BorderRadius.circular(Radii.md),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [for (final m in _errors) Text('• $m')],
                 ),
               ),
-              TextButton.icon(
-                onPressed: _generate,
-                icon: const Icon(Icons.auto_awesome_outlined),
-                label: const Text('Generate all'),
-              ),
-            ],
-          ),
-          Text(
-            'Sellable choices with their own stock. With variants, any other choice cannot be bought.',
-            style: text.bodySmall,
-          ),
-          if (_attrs.isEmpty)
-            const Padding(
-              padding: EdgeInsets.only(top: Gap.sm),
-              child: Text('Add an attribute first.'),
+            Text('Attributes', style: text.titleMedium),
+            const SizedBox(height: Gap.xs),
+            Text(
+              'What shoppers choose, like Size or Colour. Changes apply to the product when you save it.',
+              style: text.bodySmall,
             ),
-          for (var i = 0; i < _combos.length; i++)
-            _comboCard(_combos[i], i + 1),
-          if (_attrs.isNotEmpty)
+            for (final a in _attrs) _attrCard(a),
             Align(
               alignment: Alignment.centerLeft,
               child: TextButton.icon(
-                onPressed: () =>
-                    setState(() => _combos.add(_ComboDraft(_uid++))),
+                onPressed: _addAttribute,
                 icon: const Icon(Icons.add),
-                label: const Text('Add variant'),
+                label: const Text('Add attribute'),
               ),
             ),
-          const SizedBox(height: Gap.xl),
-        ],
+            const Divider(height: Gap.xl),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Variants (${_combos.length})',
+                    style: text.titleMedium,
+                  ),
+                ),
+                TextButton.icon(
+                  onPressed: _generate,
+                  icon: const Icon(Icons.auto_awesome_outlined),
+                  label: const Text('Generate all'),
+                ),
+              ],
+            ),
+            Text(
+              'Sellable choices with their own stock. With variants, any other choice cannot be bought.',
+              style: text.bodySmall,
+            ),
+            if (_attrs.isEmpty)
+              const Padding(
+                padding: EdgeInsets.only(top: Gap.sm),
+                child: Text('Add an attribute first.'),
+              ),
+            for (var i = 0; i < _combos.length; i++)
+              _comboCard(_combos[i], i + 1),
+            if (_attrs.isNotEmpty)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: () =>
+                      setState(() => _combos.add(_ComboDraft(_uid++))),
+                  icon: const Icon(Icons.add),
+                  label: const Text('Add variant'),
+                ),
+              ),
+            const SizedBox(height: Gap.xl),
+          ],
+        ),
       ),
+    );
+    return UnsavedChangesGuard(
+      dirty: _signature() != _opened,
+      onLeave: () => Navigator.pop(context),
+      child: page,
     );
   }
 

@@ -52,7 +52,10 @@ void main() {
     expect(mapError(_error(403, {})), isA<ForbiddenFailure>());
     expect(mapError(_error(404, {})), isA<NotFoundFailure>());
     expect(mapError(_error(409, {})), isA<ConflictFailure>());
-    expect(mapError(_error(503, {})), isA<ServerFailure>());
+    expect(mapError(_error(500, {})), isA<ServerFailure>());
+    expect(mapError(_error(413, {})), isA<PayloadTooLargeFailure>());
+    expect(mapError(_error(502, {})), isA<ServiceUnavailableFailure>());
+    expect(mapError(_error(503, {})), isA<ServiceUnavailableFailure>());
   });
 
   test('reads the mobile error envelope', () {

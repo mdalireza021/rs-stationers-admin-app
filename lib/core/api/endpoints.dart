@@ -11,6 +11,7 @@ abstract final class Endpoints {
   static String product(int id) => '$products/$id';
   static String productPublished(int id) => '${product(id)}/published';
   static String productStock(int id) => '${product(id)}/stock';
+  static const productsExport = '$products/export';
 
   // Categories
   static const categories = '/admin/categories';
@@ -25,9 +26,11 @@ abstract final class Endpoints {
   static String order(int id) => '$orders/$id';
   static String orderAction(int id, String action) => '${order(id)}/$action';
   static String orderNotes(int id) => '${order(id)}/notes';
+  static const ordersExport = '$orders/export';
 
   // Customers and sales
   static const customers = '/admin/customers';
+  static const customersExport = '$customers/export';
   static const shoppingCarts = '/admin/shopping-carts';
   static const discounts = '/admin/discounts';
 
@@ -40,6 +43,10 @@ abstract final class Endpoints {
   // Mobile app
   static const mobileDevices = '/admin/mobile-devices';
   static String mobileDevice(int id) => '$mobileDevices/$id';
+  static const firebaseServiceAccount = '/admin/firebase-service-account';
+
+  // Pictures
+  static const pictures = '/admin/pictures';
 
   // Configuration
   static const settings = '/admin/settings';

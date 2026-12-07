@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
 
 import '../error/failures.dart';
+import 'theme.dart';
 import 'tokens.dart';
+import 'typography.dart';
 
-/// Error with a Retry button.
+export 'feedback.dart';
+export 'shimmer.dart';
+
+/// Error with a Retry button. A 403 shows [NoAccessState] instead.
 class ErrorState extends StatelessWidget {
   const ErrorState({super.key, required this.error, this.onRetry});
   final Object error;
@@ -12,51 +17,49 @@ class ErrorState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final failure = error is Failure ? error as Failure : null;
-    final icon = switch (failure) {
-      NetworkFailure() => Icons.wifi_off_rounded,
-      ForbiddenFailure() => Icons.lock_outline_rounded,
-      _ => Icons.error_outline_rounded,
+    if (failure is ForbiddenFailure) {
+      return NoAccessState(
+        // A bare "Forbidden" from the server tells the user nothing.
+        message: failure.message == 'Forbidden' ? null : failure.message,
+      );
+    }
+    final (icon, title) = switch (failure) {
+      NetworkFailure() => (Icons.wifi_off_rounded, 'You are offline'),
+      NotFoundFailure() => (Icons.search_off_rounded, 'Not found'),
+      RateLimitFailure() => (Icons.hourglass_top_rounded, 'Slow down'),
+      _ => (Icons.error_outline_rounded, 'Something went wrong'),
     };
-    // A bare "Forbidden" from the server tells the user nothing.
-    final message =
-        failure is ForbiddenFailure && failure.message == 'Forbidden'
-        ? 'Your account has no access to this.'
-        : failure?.message ?? error.toString();
-    final scheme = Theme.of(context).colorScheme;
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(Gap.lg),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 420),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 48, color: scheme.error),
-              const SizedBox(height: Gap.md),
-              Text(message, textAlign: TextAlign.center),
-              for (final d in failure?.details ?? const <String>[])
-                Padding(
-                  padding: const EdgeInsets.only(top: Gap.xs),
-                  child: Text(
-                    d,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                ),
-              if (onRetry != null) ...[
-                const SizedBox(height: Gap.md),
-                OutlinedButton.icon(
-                  onPressed: onRetry,
-                  icon: const Icon(Icons.refresh),
-                  label: const Text('Retry'),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
+    final message = failure?.message ?? error.toString();
+    return StateView(
+      icon: icon,
+      tone: StateTone.error,
+      title: title,
+      message: message,
+      details: failure?.details ?? const [],
+      action: onRetry == null
+          ? null
+          : OutlinedButton.icon(
+              onPressed: onRetry,
+              icon: const Icon(Icons.refresh),
+              label: const Text('Retry'),
+            ),
     );
   }
+}
+
+/// Shown when the account lacks the permission a screen needs.
+class NoAccessState extends StatelessWidget {
+  const NoAccessState({super.key, this.message});
+  final String? message;
+
+  @override
+  Widget build(BuildContext context) => StateView(
+    icon: Icons.lock_outline_rounded,
+    tone: StateTone.error,
+    title: 'No access',
+    message: message ?? 'Your account has no access to this.',
+    details: const ['Ask an administrator to grant the permission.'],
+  );
 }
 
 class EmptyState extends StatelessWidget {
@@ -64,68 +67,88 @@ class EmptyState extends StatelessWidget {
     super.key,
     this.message = 'Nothing here yet',
     this.icon = Icons.inbox_outlined,
+    this.title,
+    this.action,
   });
   final String message;
   final IconData icon;
+  final String? title;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) =>
+      StateView(icon: icon, title: title, message: message, action: action);
+}
+
+enum StateTone { neutral, error }
+
+/// The layout shared by the empty, error and no-access states: a tinted icon,
+/// a title, a message, optional details and an action.
+class StateView extends StatelessWidget {
+  const StateView({
+    super.key,
+    required this.icon,
+    required this.message,
+    this.title,
+    this.details = const [],
+    this.action,
+    this.tone = StateTone.neutral,
+  });
+  final IconData icon;
+  final String? title;
+  final String message;
+  final List<String> details;
+  final Widget? action;
+  final StateTone tone;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final t = Theme.of(context);
+    final s = t.colorScheme;
+    final (bg, fg) = tone == StateTone.error
+        ? (s.errorContainer, s.onErrorContainer)
+        : (s.surfaceContainerHigh, s.onSurfaceVariant);
     return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 48, color: scheme.outline),
-          const SizedBox(height: Gap.sm),
-          Text(message, style: TextStyle(color: scheme.onSurfaceVariant)),
-        ],
-      ),
-    );
-  }
-}
-
-/// Pulsing placeholder rows shown while a list loads.
-class SkeletonList extends StatefulWidget {
-  const SkeletonList({super.key, this.count = 8});
-  final int count;
-
-  @override
-  State<SkeletonList> createState() => _SkeletonListState();
-}
-
-class _SkeletonListState extends State<SkeletonList>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 900),
-  )..repeat(reverse: true);
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final color = Theme.of(context).colorScheme.surfaceContainerHighest;
-    return ExcludeSemantics(
-      child: AnimatedBuilder(
-        animation: _c,
-        builder: (context, _) => Opacity(
-          opacity: 0.45 + 0.4 * _c.value,
-          child: ListView.separated(
-            physics: const NeverScrollableScrollPhysics(),
-            padding: const EdgeInsets.all(Gap.md),
-            itemCount: widget.count,
-            separatorBuilder: (_, _) => const SizedBox(height: Gap.sm),
-            itemBuilder: (_, _) => Container(
-              height: 64,
-              decoration: BoxDecoration(
-                color: color,
-                borderRadius: BorderRadius.circular(Radii.md),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(Gap.lg),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 72,
+                height: 72,
+                decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
+                child: Icon(icon, size: 36, color: fg),
               ),
-            ),
+              const SizedBox(height: Gap.md),
+              if (title != null) ...[
+                Text(
+                  title!,
+                  textAlign: TextAlign.center,
+                  style: t.textTheme.titleMedium,
+                ),
+                const SizedBox(height: Gap.xs),
+              ],
+              Text(
+                message,
+                textAlign: TextAlign.center,
+                style: t.textTheme.bodyMedium?.copyWith(
+                  color: s.onSurfaceVariant,
+                ),
+              ),
+              for (final d in details)
+                Padding(
+                  padding: const EdgeInsets.only(top: Gap.xs),
+                  child: Text(
+                    d,
+                    textAlign: TextAlign.center,
+                    style: t.textTheme.bodySmall,
+                  ),
+                ),
+              if (action != null) ...[const SizedBox(height: Gap.md), action!],
+            ],
           ),
         ),
       ),
@@ -142,9 +165,10 @@ class StatusBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = Theme.of(context).colorScheme;
+    final c = context.appColors;
     final (bg, fg) = switch (tone) {
-      BadgeTone.success => (const Color(0xFFD9F2E1), const Color(0xFF0B5D2A)),
-      BadgeTone.warning => (const Color(0xFFFFEFC7), const Color(0xFF7A5200)),
+      BadgeTone.success => (c.successContainer, c.onSuccessContainer),
+      BadgeTone.warning => (c.warningContainer, c.onWarningContainer),
       BadgeTone.danger => (s.errorContainer, s.onErrorContainer),
       BadgeTone.info => (s.primaryContainer, s.onPrimaryContainer),
       BadgeTone.neutral => (s.surfaceContainerHighest, s.onSurfaceVariant),
@@ -153,7 +177,7 @@ class StatusBadge extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(99),
+        borderRadius: BorderRadius.circular(Radii.pill),
       ),
       child: Text(
         label,
@@ -215,44 +239,13 @@ class KpiCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: Gap.sm),
-            Text(
-              value,
-              style: t.textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
-            ),
+            Text(value, style: t.textTheme.headlineSmall?.tabular),
             if (caption != null) Text(caption!, style: t.textTheme.bodySmall),
           ],
         ),
       ),
     );
   }
-}
-
-Future<bool> confirmDialog(
-  BuildContext context, {
-  required String title,
-  required String message,
-  String confirm = 'Confirm',
-}) async {
-  final r = await showDialog<bool>(
-    context: context,
-    builder: (c) => AlertDialog(
-      title: Text(title),
-      content: Text(message),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(c, false),
-          child: const Text('Cancel'),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.pop(c, true),
-          child: Text(confirm),
-        ),
-      ],
-    ),
-  );
-  return r ?? false;
 }
 
 /// A save failure listed above a form: the message and each server reason.
@@ -263,26 +256,49 @@ class FailureBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = Theme.of(context).colorScheme;
-    return Container(
-      margin: const EdgeInsets.only(bottom: Gap.md),
-      padding: const EdgeInsets.all(Gap.md),
-      decoration: BoxDecoration(
-        color: s.errorContainer,
-        borderRadius: BorderRadius.circular(Radii.md),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            failure.message,
-            style: TextStyle(
+    final text = Theme.of(context).textTheme;
+    return Semantics(
+      liveRegion: true,
+      child: Container(
+        margin: const EdgeInsets.only(bottom: Gap.md),
+        padding: const EdgeInsets.all(Gap.md),
+        decoration: BoxDecoration(
+          color: s.errorContainer,
+          borderRadius: BorderRadius.circular(Radii.md),
+          border: Border.all(color: s.error.withValues(alpha: 0.4)),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(
+              Icons.error_outline_rounded,
+              size: IconSizes.md,
               color: s.onErrorContainer,
-              fontWeight: FontWeight.w600,
             ),
-          ),
-          for (final d in failure.details)
-            Text('• $d', style: TextStyle(color: s.onErrorContainer)),
-        ],
+            const SizedBox(width: Gap.sm + 4),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    failure.message,
+                    style: text.titleSmall?.copyWith(color: s.onErrorContainer),
+                  ),
+                  for (final d in failure.details)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Text(
+                        '• $d',
+                        style: text.bodyMedium?.copyWith(
+                          color: s.onErrorContainer,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

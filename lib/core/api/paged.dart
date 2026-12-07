@@ -52,9 +52,14 @@ class ListParams {
     ...extra,
   };
 
-  ListParams copyWith({int? page, String? query}) => ListParams(
+  /// The search and filters alone, for endpoints that take no paging
+  /// (CSV exports).
+  Map<String, dynamic> toFilterQuery() =>
+      toQuery()..removeWhere((k, _) => k == 'pageNumber' || k == 'pageSize');
+
+  ListParams copyWith({int? page, int? pageSize, String? query}) => ListParams(
     page: page ?? this.page,
-    pageSize: pageSize,
+    pageSize: pageSize ?? this.pageSize,
     query: query ?? this.query,
     extra: extra,
   );

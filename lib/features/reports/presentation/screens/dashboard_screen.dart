@@ -16,7 +16,7 @@ class DashboardScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final async = ref.watch(dashboardProvider);
     return async.when(
-      loading: () => const SkeletonList(count: 6),
+      loading: () => const KpiSkeleton(),
       error: (e, _) => ErrorState(
         error: e,
         onRetry: () => ref.invalidate(dashboardProvider),

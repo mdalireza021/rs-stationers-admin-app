@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../features/auth/presentation/providers/auth_providers.dart';
 import 'permissions.dart';
+import 'ui/tokens.dart';
 import '../features/auth/presentation/screens/login_screen.dart';
 import '../features/auth/presentation/screens/splash_screen.dart';
 import '../features/categories/presentation/screens/category_form_screen.dart';
@@ -139,8 +140,15 @@ final routerProvider = Provider<GoRouter>((ref) {
           for (final a in adminAreas)
             GoRoute(
               path: a.path,
-              pageBuilder: (context, state) => NoTransitionPage(
+              // A quick fade between sections, not a slide: they are peers.
+              pageBuilder: (context, state) => CustomTransitionPage(
                 key: state.pageKey,
+                transitionDuration: Motion.fast,
+                reverseTransitionDuration: Motion.fast,
+                transitionsBuilder: (_, animation, _, child) => FadeTransition(
+                  opacity: CurveTween(curve: Motion.curve).animate(animation),
+                  child: child,
+                ),
                 child: a.builder(context),
               ),
             ),
