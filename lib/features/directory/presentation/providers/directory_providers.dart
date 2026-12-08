@@ -6,8 +6,10 @@ import '../../../../core/ui/paged_list.dart';
 import '../../data/datasources/directory_remote_data_source.dart';
 import '../../data/repositories/directory_repository_impl.dart';
 import '../../domain/entities/city.dart';
+import '../../domain/entities/district_detail.dart';
 import '../../domain/entities/district_summary.dart';
 import '../../domain/repositories/directory_repository.dart';
+import '../../domain/usecases/directory_use_cases.dart';
 import '../../domain/usecases/get_districts.dart';
 
 final directoryRepositoryProvider = Provider<DirectoryRepository>(
@@ -18,6 +20,25 @@ final directoryRepositoryProvider = Provider<DirectoryRepository>(
 
 final getDistrictsUseCaseProvider = Provider(
   (ref) => GetDistrictsUseCase(ref.watch(directoryRepositoryProvider)),
+);
+
+final getDistrictUseCaseProvider = Provider(
+  (ref) => GetDistrictUseCase(ref.watch(directoryRepositoryProvider)),
+);
+final saveDistrictUseCaseProvider = Provider(
+  (ref) => SaveDistrictUseCase(ref.watch(directoryRepositoryProvider)),
+);
+final deleteDistrictUseCaseProvider = Provider(
+  (ref) => DeleteDistrictUseCase(ref.watch(directoryRepositoryProvider)),
+);
+final getCityUseCaseProvider = Provider(
+  (ref) => GetCityUseCase(ref.watch(directoryRepositoryProvider)),
+);
+final saveCityUseCaseProvider = Provider(
+  (ref) => SaveCityUseCase(ref.watch(directoryRepositoryProvider)),
+);
+final deleteCityUseCaseProvider = Provider(
+  (ref) => DeleteCityUseCase(ref.watch(directoryRepositoryProvider)),
 );
 
 class DirectoryController extends PagedController<DistrictSummary> {
@@ -48,3 +69,24 @@ final publishedCitiesProvider = FutureProvider.autoDispose
                   .getPublishedCities(districtId))
               .getOrThrow(),
     );
+
+/// A district with every city of it, for the district screen.
+final districtDetailProvider = FutureProvider.autoDispose
+    .family<DistrictDetail, int>(
+      (ref, id) async =>
+          (await ref.watch(getDistrictUseCaseProvider)(id)).getOrThrow(),
+    );
+
+/// Refreshes everything that shows districts or cities after a change:
+/// the admin list (search and filters kept), the district screen and the address-form pickers.
+void invalidateDirectory(WidgetRef ref, {int? districtId}) {
+  // Reload in place, keeping the search and filters of the list.
+  if (ref.exists(directoryControllerProvider)) {
+    ref.read(directoryControllerProvider.notifier).reload();
+  }
+  ref.invalidate(publishedDistrictsProvider);
+  if (districtId != null) {
+    ref.invalidate(districtDetailProvider(districtId));
+    ref.invalidate(publishedCitiesProvider(districtId));
+  }
+}

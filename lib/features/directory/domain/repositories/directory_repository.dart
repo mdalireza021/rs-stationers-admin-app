@@ -1,7 +1,9 @@
 import '../../../../core/result.dart';
 import '../../../../core/api/paged.dart';
 import '../entities/city.dart';
+import '../entities/district_detail.dart';
 import '../entities/district_summary.dart';
+import '../entities/place_input.dart';
 
 abstract class DirectoryRepository {
   Future<Result<Paged<DistrictSummary>>> getDistricts(ListParams params);
@@ -11,4 +13,28 @@ abstract class DirectoryRepository {
 
   /// Published cities of [districtId] only, for address forms.
   Future<Result<List<City>>> getPublishedCities(int districtId);
+
+  /// A district with every city of it, published or not.
+  Future<Result<DistrictDetail>> getDistrict(int districtId);
+
+  /// Creates a district ([districtId] null) or replaces one.
+  Future<Result<DistrictDetail>> saveDistrict(
+    int? districtId,
+    PlaceInput input,
+  );
+
+  /// Only an unpublished, unused district without cities can be deleted.
+  Future<Result<void>> deleteDistrict(int districtId);
+
+  Future<Result<City>> getCity(int cityId);
+
+  /// Creates a city in [districtId] ([cityId] null) or replaces [cityId].
+  Future<Result<City>> saveCity({
+    required int districtId,
+    int? cityId,
+    required PlaceInput input,
+  });
+
+  /// Only an unpublished, unused city can be deleted.
+  Future<Result<void>> deleteCity(int cityId);
 }

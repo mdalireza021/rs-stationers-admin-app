@@ -19,6 +19,8 @@ import 'package:rs_sta_admin_app/features/customers/domain/repositories/customer
 import 'package:rs_sta_admin_app/features/customers/presentation/providers/customers_providers.dart';
 import 'package:rs_sta_admin_app/features/customers/presentation/screens/customer_address_form_screen.dart';
 import 'package:rs_sta_admin_app/features/customers/presentation/screens/customer_detail_screen.dart';
+import 'package:rs_sta_admin_app/features/directory/domain/entities/district_detail.dart';
+import 'package:rs_sta_admin_app/features/directory/domain/entities/place_input.dart';
 import 'package:rs_sta_admin_app/features/directory/data/models/city_model.dart';
 import 'package:rs_sta_admin_app/features/directory/data/models/district_summary_model.dart';
 import 'package:rs_sta_admin_app/features/directory/domain/entities/city.dart';
@@ -108,6 +110,31 @@ class _Customers implements CustomersRepository {
 }
 
 class _Directory implements DirectoryRepository {
+  @override
+  Future<Result<DistrictDetail>> getDistrict(int districtId) =>
+      throw UnimplementedError();
+
+  @override
+  Future<Result<DistrictDetail>> saveDistrict(int? id, PlaceInput input) =>
+      throw UnimplementedError();
+
+  @override
+  Future<Result<void>> deleteDistrict(int districtId) =>
+      throw UnimplementedError();
+
+  @override
+  Future<Result<City>> getCity(int cityId) => throw UnimplementedError();
+
+  @override
+  Future<Result<City>> saveCity({
+    required int districtId,
+    int? cityId,
+    required PlaceInput input,
+  }) => throw UnimplementedError();
+
+  @override
+  Future<Result<void>> deleteCity(int cityId) => throw UnimplementedError();
+
   _Directory({this.forbidden = false});
   final bool forbidden;
 

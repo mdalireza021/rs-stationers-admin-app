@@ -9,6 +9,8 @@ import 'package:rs_sta_admin_app/features/addresses/domain/entities/address_inpu
 import 'package:rs_sta_admin_app/features/addresses/domain/entities/address_settings.dart';
 import 'package:rs_sta_admin_app/features/addresses/domain/repositories/address_settings_repository.dart';
 import 'package:rs_sta_admin_app/features/addresses/presentation/providers/address_settings_providers.dart';
+import 'package:rs_sta_admin_app/features/directory/domain/entities/district_detail.dart';
+import 'package:rs_sta_admin_app/features/directory/domain/entities/place_input.dart';
 import 'package:rs_sta_admin_app/features/directory/data/models/city_model.dart';
 import 'package:rs_sta_admin_app/features/directory/data/models/district_summary_model.dart';
 import 'package:rs_sta_admin_app/features/directory/domain/entities/city.dart';
@@ -101,6 +103,31 @@ class _Orders implements OrdersRepository {
 }
 
 class _Directory implements DirectoryRepository {
+  @override
+  Future<Result<DistrictDetail>> getDistrict(int districtId) =>
+      throw UnimplementedError();
+
+  @override
+  Future<Result<DistrictDetail>> saveDistrict(int? id, PlaceInput input) =>
+      throw UnimplementedError();
+
+  @override
+  Future<Result<void>> deleteDistrict(int districtId) =>
+      throw UnimplementedError();
+
+  @override
+  Future<Result<City>> getCity(int cityId) => throw UnimplementedError();
+
+  @override
+  Future<Result<City>> saveCity({
+    required int districtId,
+    int? cityId,
+    required PlaceInput input,
+  }) => throw UnimplementedError();
+
+  @override
+  Future<Result<void>> deleteCity(int cityId) => throw UnimplementedError();
+
   @override
   Future<Result<List<DistrictSummary>>> getPublishedDistricts() async => Ok([
     DistrictSummaryModel.fromJson({

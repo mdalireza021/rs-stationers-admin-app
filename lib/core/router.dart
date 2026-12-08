@@ -14,6 +14,7 @@ import '../features/manufacturers/presentation/screens/manufacturer_form_screen.
 import '../features/mobile_devices/presentation/screens/mobile_device_detail_screen.dart';
 import '../features/orders/presentation/screens/order_address_edit_screen.dart';
 import '../features/orders/presentation/screens/order_detail_screen.dart';
+import '../features/directory/presentation/screens/district_form_screen.dart';
 import '../features/home_sliders/presentation/screens/slider_form_screen.dart';
 import '../features/products/presentation/screens/product_form_screen.dart';
 import '../shell/areas.dart';
@@ -157,6 +158,20 @@ final routerProvider = Provider<GoRouter>((ref) {
           child: CategoryFormScreen(
             categoryId: int.tryParse(state.pathParameters['id'] ?? '') ?? 0,
           ),
+        ),
+      ),
+      GoRoute(
+        path: '/directory/new',
+        parentNavigatorKey: _rootKey,
+        pageBuilder: (context, state) =>
+            MaterialPage(key: state.pageKey, child: const DistrictFormScreen()),
+      ),
+      GoRoute(
+        path: '/directory/:id',
+        parentNavigatorKey: _rootKey,
+        pageBuilder: (context, state) => MaterialPage(
+          key: state.pageKey,
+          child: DistrictFormScreen(districtId: _intParam(state, 'id')),
         ),
       ),
       GoRoute(

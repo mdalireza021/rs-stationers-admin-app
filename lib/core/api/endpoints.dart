@@ -61,8 +61,10 @@ abstract final class Endpoints {
   static const addressSettings = '$settings/address';
   static const shippingMethods = '/admin/shipping/methods';
   static const districts = '/admin/directory/districts';
+  static String district(int districtId) => '$districts/$districtId';
   static String districtCities(int districtId) =>
       '$districts/$districtId/cities';
+  static String city(int cityId) => '/admin/directory/cities/$cityId';
 
   // System
   static const activityLog = '/admin/activity-log';

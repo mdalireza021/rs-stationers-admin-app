@@ -2,7 +2,9 @@ import '../../../../core/api/guard.dart';
 import '../../../../core/result.dart';
 import '../../../../core/api/paged.dart';
 import '../../domain/entities/city.dart';
+import '../../domain/entities/district_detail.dart';
 import '../../domain/entities/district_summary.dart';
+import '../../domain/entities/place_input.dart';
 import '../../domain/repositories/directory_repository.dart';
 import '../datasources/directory_remote_data_source.dart';
 
@@ -29,4 +31,37 @@ class DirectoryRepositoryImpl implements DirectoryRepository {
         if (c.published) c,
     ],
   );
+
+  @override
+  Future<Result<DistrictDetail>> getDistrict(int districtId) =>
+      guard(() => _remote.getDistrict(districtId));
+
+  @override
+  Future<Result<DistrictDetail>> saveDistrict(
+    int? districtId,
+    PlaceInput input,
+  ) => guard(() => _remote.saveDistrict(districtId, input));
+
+  @override
+  Future<Result<void>> deleteDistrict(int districtId) =>
+      guard(() => _remote.deleteDistrict(districtId));
+
+  @override
+  Future<Result<City>> getCity(int cityId) =>
+      guard(() => _remote.getCity(cityId));
+
+  @override
+  Future<Result<City>> saveCity({
+    required int districtId,
+    int? cityId,
+    required PlaceInput input,
+  }) => guard(
+    () => cityId == null
+        ? _remote.createCity(districtId, input)
+        : _remote.updateCity(cityId, input),
+  );
+
+  @override
+  Future<Result<void>> deleteCity(int cityId) =>
+      guard(() => _remote.deleteCity(cityId));
 }
