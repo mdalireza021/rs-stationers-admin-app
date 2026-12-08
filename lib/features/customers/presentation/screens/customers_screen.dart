@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../core/ui/paged_list.dart';
 import '../../../../core/ui/widgets.dart';
@@ -23,6 +24,7 @@ class CustomersScreen extends ConsumerWidget {
         ),
       ],
       searchHint: 'Search name, email, phone or id',
+      onRowTap: (c) => context.push('/customers/${c.customerId}'),
       filters: [
         FilterSpec(
           key: 'role',
@@ -74,6 +76,7 @@ class CustomersScreen extends ConsumerWidget {
         ),
       ],
       itemBuilder: (context, item) => ListCard(
+        onTap: () => context.push('/customers/${item.customerId}'),
         title: item.displayName,
         subtitle: [item.email, item.phone].whereType<String>().join(' · '),
         leading: CircleAvatar(

@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../api/paged.dart';
@@ -217,15 +217,38 @@ class FilterSpec {
     required this.label,
     required this.options,
     this.required = false,
+    this.compact = false,
   });
   final String key;
   final String label;
+
+  /// Shown as a dropdown button beside the other compact filters instead of
+  /// a row of chips: for long option lists such as categories.
+  final bool compact;
 
   /// value -> label
   final Map<String, String> options;
 
   /// A required filter has no "All" chip (the API needs a value).
   final bool required;
+}
+
+/// An action on the rows ticked in a [PagedListScreen] table.
+class BulkAction<T> {
+  const BulkAction(this.label, this.run, {this.icon, this.destructive = false});
+  final String label;
+  final IconData? icon;
+  final bool destructive;
+
+  /// Runs on the ticked rows; the selection is cleared afterwards.
+  final Future<void> Function(List<T> rows) run;
+}
+
+/// Lets the table's rows be ticked for [actions]. [id] must be stable.
+class RowSelection<T> {
+  const RowSelection({required this.id, required this.actions});
+  final Object Function(T row) id;
+  final List<BulkAction<T>> actions;
 }
 
 /// A searchable, filterable list on top of a [PagedController].
@@ -246,7 +269,11 @@ class PagedListScreen<T> extends ConsumerStatefulWidget {
     this.columns,
     this.onRowTap,
     this.actions = const [],
+    this.selection,
   });
+
+  /// Tick boxes and a bulk-action bar on the wide table.
+  final RowSelection<T>? selection;
 
   final AsyncNotifierProvider<PagedController<T>, PagedState<T>> provider;
   final Widget Function(BuildContext context, T item) itemBuilder;
@@ -271,6 +298,69 @@ class _PagedListScreenState<T> extends ConsumerState<PagedListScreen<T>> {
   final _search = TextEditingController();
   Timer? _debounce;
   bool _showTop = false;
+
+  /// Ticked rows by id, across pages.
+  final Map<Object, T> _selected = {};
+  final Set<String> _hidden = {};
+  bool _bulkBusy = false;
+
+  void _toggle(T row) {
+    final id = widget.selection!.id(row);
+    setState(() => _selected.remove(id) ?? (_selected[id] = row));
+  }
+
+  Future<void> _runBulk(BulkAction<T> a) async {
+    setState(() => _bulkBusy = true);
+    try {
+      await a.run(_selected.values.toList());
+    } finally {
+      if (mounted) {
+        setState(() {
+          _bulkBusy = false;
+          _selected.clear();
+        });
+      }
+    }
+  }
+
+  List<TableColumnSpec<T>> _tableColumns(List<T> pageRows) {
+    final cols = [
+      for (final c in widget.columns!)
+        if (!_hidden.contains(c.key)) c,
+    ];
+    final sel = widget.selection;
+    if (sel == null) return cols;
+    final onPage = pageRows.where((r) => _selected.containsKey(sel.id(r)));
+    final all = pageRows.isNotEmpty && onPage.length == pageRows.length;
+    return [
+      TableColumnSpec<T>(
+        '',
+        (context, row) => Checkbox(
+          value: _selected.containsKey(sel.id(row)),
+          onChanged: _bulkBusy ? null : (_) => _toggle(row),
+        ),
+        width: 40,
+        header: (context) => Checkbox(
+          tristate: true,
+          value: all ? true : (onPage.isEmpty ? false : null),
+          onChanged: _bulkBusy
+              ? null
+              : (_) => setState(() {
+                  if (all) {
+                    for (final r in pageRows) {
+                      _selected.remove(sel.id(r));
+                    }
+                  } else {
+                    for (final r in pageRows) {
+                      _selected[sel.id(r)] = r;
+                    }
+                  }
+                }),
+        ),
+      ),
+      ...cols,
+    ];
+  }
 
   @override
   void initState() {
@@ -379,11 +469,59 @@ class _PagedListScreenState<T> extends ConsumerState<PagedListScreen<T>> {
             ],
           ),
         ),
-      for (final f in widget.filters)
+      if (widget.filters.any((f) => f.compact) ||
+          (table && widget.columns!.any((c) => c.hideable)))
+        Padding(
+          padding: const EdgeInsets.fromLTRB(Gap.md, 0, Gap.md, Gap.xs),
+          child: Wrap(
+            spacing: Gap.sm,
+            runSpacing: Gap.sm,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              for (final f in widget.filters.where((f) => f.compact))
+                _FilterMenu(
+                  spec: f,
+                  selected: controller.filters[f.key],
+                  onSelected: (v) {
+                    setState(_selected.clear);
+                    controller.setFilter(f.key, v);
+                  },
+                ),
+              if (table && widget.columns!.any((c) => c.hideable))
+                _ColumnsMenu(
+                  columns: [
+                    for (final c in widget.columns!)
+                      if (c.hideable) c.key,
+                  ],
+                  hidden: _hidden,
+                  onToggle: (k) => setState(
+                    () => _hidden.contains(k)
+                        ? _hidden.remove(k)
+                        : _hidden.add(k),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      for (final f in widget.filters.where((f) => !f.compact))
         _FilterRow(
           spec: f,
           selected: controller.filters[f.key],
-          onSelected: (v) => controller.setFilter(f.key, v),
+          onSelected: (v) {
+            setState(_selected.clear);
+            controller.setFilter(f.key, v);
+          },
+        ),
+      if (table && widget.selection != null && _selected.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(Gap.md, Gap.xs, Gap.md, Gap.xs),
+          child: _BulkBar<T>(
+            count: _selected.length,
+            actions: widget.selection!.actions,
+            busy: _bulkBusy,
+            onRun: _runBulk,
+            onClear: () => setState(_selected.clear),
+          ),
         ),
       SizedBox(
         height: 2,
@@ -432,8 +570,11 @@ class _PagedListScreenState<T> extends ConsumerState<PagedListScreen<T>> {
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(Gap.md, Gap.sm, Gap.md, 0),
                 child: AppDataTable<T>(
-                  columns: widget.columns!,
+                  columns: _tableColumns(data.items),
                   rows: data.items,
+                  isSelected: widget.selection == null
+                      ? null
+                      : (r) => _selected.containsKey(widget.selection!.id(r)),
                   onRowTap: widget.onRowTap,
                   busy: async.isLoading,
                 ),
@@ -834,9 +975,9 @@ class ListCard extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: Theme.of(context).textTheme.bodySmall
                               ?.copyWith(
-                                color: Theme.of(
-                                  context,
-                                ).colorScheme.onSurfaceVariant,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
                               ),
                         ),
                       ),
@@ -853,4 +994,152 @@ class ListCard extends StatelessWidget {
       ),
     );
   }
+}
+
+class _BulkBar<T> extends StatelessWidget {
+  const _BulkBar({
+    required this.count,
+    required this.actions,
+    required this.busy,
+    required this.onRun,
+    required this.onClear,
+  });
+  final int count;
+  final List<BulkAction<T>> actions;
+  final bool busy;
+  final ValueChanged<BulkAction<T>> onRun;
+  final VoidCallback onClear;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Theme.of(context).colorScheme;
+    return Material(
+      color: s.secondaryContainer,
+      borderRadius: BorderRadius.circular(Radii.md),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: Gap.md,
+          vertical: Gap.xs,
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                '$count selected',
+                style: Theme.of(context).textTheme.titleSmall
+                    ?.copyWith(color: s.onSecondaryContainer),
+              ),
+            ),
+            if (busy)
+              const Padding(
+                padding: EdgeInsets.all(Gap.sm),
+                child: SizedBox.square(
+                  dimension: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+              ),
+            for (final a in actions)
+              Padding(
+                padding: const EdgeInsets.only(left: Gap.xs),
+                child: TextButton.icon(
+                  onPressed: busy ? null : () => onRun(a),
+                  icon: a.icon == null ? const SizedBox.shrink() : Icon(a.icon),
+                  label: Text(a.label),
+                  style: a.destructive
+                      ? TextButton.styleFrom(foregroundColor: s.error)
+                      : null,
+                ),
+              ),
+            const SizedBox(width: Gap.xs),
+            TextButton(
+              onPressed: busy ? null : onClear,
+              child: const Text('Clear'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _FilterMenu extends StatelessWidget {
+  const _FilterMenu({
+    required this.spec,
+    required this.selected,
+    required this.onSelected,
+  });
+  final FilterSpec spec;
+  final String? selected;
+  final ValueChanged<String?> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final current = selected == null
+        ? 'All'
+        : (spec.options[selected] ?? selected!);
+    return MenuAnchor(
+      menuChildren: [
+        if (!spec.required)
+          MenuItemButton(
+            leadingIcon: Icon(
+              selected == null ? Icons.check_rounded : null,
+              size: IconSizes.md,
+            ),
+            onPressed: () => onSelected(null),
+            child: const Text('All'),
+          ),
+        for (final e in spec.options.entries)
+          MenuItemButton(
+            leadingIcon: Icon(
+              selected == e.key ? Icons.check_rounded : null,
+              size: IconSizes.md,
+            ),
+            onPressed: () => onSelected(e.key),
+            child: Text(e.value),
+          ),
+      ],
+      builder: (context, menu, _) => OutlinedButton.icon(
+        onPressed: () => menu.isOpen ? menu.close() : menu.open(),
+        icon: const Icon(Icons.arrow_drop_down_rounded),
+        iconAlignment: IconAlignment.end,
+        label: Text('${spec.label}: $current'),
+        style: selected == null
+            ? null
+            : OutlinedButton.styleFrom(
+                backgroundColor: Theme.of(context)
+                    .colorScheme
+                    .secondaryContainer,
+              ),
+      ),
+    );
+  }
+}
+
+class _ColumnsMenu extends StatelessWidget {
+  const _ColumnsMenu({
+    required this.columns,
+    required this.hidden,
+    required this.onToggle,
+  });
+  final List<String> columns;
+  final Set<String> hidden;
+  final ValueChanged<String> onToggle;
+
+  @override
+  Widget build(BuildContext context) => MenuAnchor(
+    menuChildren: [
+      for (final c in columns)
+        CheckboxMenuButton(
+          value: !hidden.contains(c),
+          closeOnActivate: false,
+          onChanged: (_) => onToggle(c),
+          child: Text(c),
+        ),
+    ],
+    builder: (context, menu, _) => OutlinedButton.icon(
+      onPressed: () => menu.isOpen ? menu.close() : menu.open(),
+      icon: const Icon(Icons.view_column_outlined),
+      label: const Text('Columns'),
+    ),
+  );
 }

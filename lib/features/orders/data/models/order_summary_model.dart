@@ -24,7 +24,7 @@ class OrderSummaryModel extends OrderSummary {
         customerId: (j['customerId'] as num?)?.toInt(),
         customerName: j['customerName'] as String,
         customerEmail: j['customerEmail'] as String?,
-        phone: j['phone'] as String,
+        phone: j['phone'] as String?,
         orderStatus: j['orderStatus'] as String,
         paymentStatus: j['paymentStatus'] as String,
         shippingStatus: j['shippingStatus'] as String,

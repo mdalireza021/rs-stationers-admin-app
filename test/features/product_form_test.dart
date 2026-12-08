@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -15,6 +15,7 @@ import 'package:rs_sta_admin_app/features/products/domain/entities/product_summa
 import 'package:rs_sta_admin_app/features/products/domain/repositories/products_repository.dart';
 import 'package:rs_sta_admin_app/features/products/presentation/providers/products_providers.dart';
 import 'package:rs_sta_admin_app/features/products/presentation/screens/product_form_screen.dart';
+import 'package:rs_sta_admin_app/features/products/presentation/widgets/product_pictures_editor.dart';
 
 Map<String, dynamic> _json() => {
   'productId': 7,
@@ -99,12 +100,18 @@ class _Repo implements ProductsRepository {
       throw UnimplementedError();
 }
 
-Future<_Repo> _pump(WidgetTester t, {int? id, bool variants = true}) async {
+Future<_Repo> _pump(
+  WidgetTester t, {
+  int? id,
+  bool variants = true,
+  void Function(Map<String, dynamic> json)? tweak,
+}) async {
   t.view.physicalSize = const Size(900, 3000);
   t.view.devicePixelRatio = 1;
   addTearDown(t.view.reset);
   final json = _json();
   if (!variants) json['combinations'] = [];
+  tweak?.call(json);
   final repo = _Repo(productDetailFromJson(json));
   await t.pumpWidget(
     ProviderScope(
@@ -238,5 +245,125 @@ void main() {
     await t.pumpAndSettle();
     expect(repo.stock, [12]);
     expect(repo.saved, isEmpty);
+  });
+
+  group('pictures', () {
+    const a = ProductPicture(pictureId: 3, imageUrl: 'https://x/a.jpg');
+    const b = ProductPicture(pictureId: 7, imageUrl: 'https://x/b.jpg');
+    const c = ProductPicture(pictureId: 5, imageUrl: 'https://x/c.jpg');
+
+    test('a new picture takes the next free id', () {
+      expect(nextPictureId(const []), 1);
+      expect(nextPictureId(const [a, b, c]), 8);
+    });
+
+    test('moving renumbers the display order and keeps ids', () {
+      final moved = movePicture(const [a, b, c], 2, 0);
+      expect([for (final p in moved) p.pictureId], [5, 3, 7]);
+      expect([for (final p in moved) p.displayOrder], [0, 1, 2]);
+    });
+
+    test('pictures and specifications go back out with every field', () {
+      final d = productDetailFromJson({
+        ..._json(),
+        'pictures': [
+          {
+            'pictureId': 4,
+            'imageUrl': 'https://x/i.jpg',
+            'thumbImageUrl': 'https://x/t.jpg',
+            'fullSizeImageUrl': 'https://x/f.jpg',
+            'title': 'Front',
+            'alternateText': 'White sneaker',
+            'displayOrder': 1,
+          },
+        ],
+        'specifications': [
+          {'name': 'Material', 'value': 'Canvas', 'displayOrder': 0},
+        ],
+      });
+      final body = productInputToJson(d.input);
+      expect(body['pictures'], [
+        {
+          'pictureId': 4,
+          'imageUrl': 'https://x/i.jpg',
+          'thumbImageUrl': 'https://x/t.jpg',
+          'fullSizeImageUrl': 'https://x/f.jpg',
+          'title': 'Front',
+          'alternateText': 'White sneaker',
+          'displayOrder': 1,
+        },
+      ]);
+      expect(body['specifications'], [
+        {'name': 'Material', 'value': 'Canvas', 'displayOrder': 0},
+      ]);
+    });
+  });
+
+  testWidgets('specification rows are saved in order, blank ones dropped', (
+    t,
+  ) async {
+    final repo = await _pump(t, id: 7);
+    await t.ensureVisible(find.text('Add row'));
+    await t.tap(find.text('Add row'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Add row'));
+    await t.pumpAndSettle();
+    await t.enterText(
+      find.widgetWithText(TextFormField, 'Name').first,
+      'Material',
+    );
+    await t.enterText(
+      find.widgetWithText(TextFormField, 'Value').first,
+      'Canvas',
+    );
+    await t.tap(find.text('Save'));
+    await t.pumpAndSettle();
+    final specs = repo.saved.single.$2.catalog.specifications;
+    expect(specs, hasLength(1));
+    expect(specs.single.name, 'Material');
+    expect(specs.single.value, 'Canvas');
+    expect(specs.single.displayOrder, 0);
+  });
+
+  testWidgets('a specification value without a name is refused', (t) async {
+    final repo = await _pump(t, id: 7);
+    await t.ensureVisible(find.text('Add row'));
+    await t.tap(find.text('Add row'));
+    await t.pumpAndSettle();
+    await t.enterText(
+      find.widgetWithText(TextFormField, 'Value').first,
+      'Canvas',
+    );
+    await t.tap(find.text('Save'));
+    await t.pumpAndSettle();
+    expect(find.text('Name the value'), findsOneWidget);
+    expect(repo.saved, isEmpty);
+  });
+
+  testWidgets('removing a picture in use clears it from values and variants', (
+    t,
+  ) async {
+    final repo = await _pump(
+      t,
+      id: 7,
+      tweak: (j) {
+        ((j['attributes'] as List).first['values'] as List).first['pictureId'] =
+            1;
+        (j['combinations'] as List).first['pictureId'] = 1;
+      },
+    );
+    final remove = find.byTooltip('Remove picture');
+    await t.ensureVisible(remove);
+    await t.tap(remove);
+    await t.pumpAndSettle();
+    expect(find.text('Remove picture'), findsWidgets);
+    await t.tap(find.widgetWithText(FilledButton, 'Remove'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Save'));
+    await t.pumpAndSettle();
+    final catalog = repo.saved.single.$2.catalog;
+    expect(catalog.pictures, isEmpty);
+    expect(catalog.attributes.single.values.single.pictureId, isNull);
+    expect(catalog.combinations.single.pictureId, isNull);
   });
 }

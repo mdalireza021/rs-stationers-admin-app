@@ -20,7 +20,7 @@ final getTemplatesUseCaseProvider = Provider(
 
 final messageTemplatesListProvider =
     FutureProvider.autoDispose<List<MessageTemplateSummary>>(
-      (ref) async => (await ref.watch(getTemplatesUseCaseProvider)(
-        const NoParams(),
-      )).getOrThrow(),
+      (ref) async =>
+          (await ref.watch(getTemplatesUseCaseProvider)(const NoParams()))
+              .getOrThrow(),
     );

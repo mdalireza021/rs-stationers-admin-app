@@ -1,17 +1,49 @@
+import '../../../addresses/domain/entities/address_input.dart';
+
 class OrderAddress {
   const OrderAddress({
-    required this.name,
+    required this.addressType,
+    required this.fullName,
     required this.email,
     required this.phone,
-    required this.lines,
+    required this.districtId,
+    required this.districtName,
+    required this.cityId,
+    required this.cityName,
+    required this.streetAddress,
+    required this.zipPostalCode,
   });
 
-  final String name;
+  final AddressType addressType;
+  final String fullName;
   final String? email;
-  final String phone;
 
-  /// Street, area, city, district and postcode, already joined in reading order.
-  final List<String> lines;
+  /// Null when the store does not ask for one.
+  final String? phone;
+  final int? districtId;
+  final String? districtName;
+  final int? cityId;
+  final String? cityName;
+  final String? streetAddress;
+  final String? zipPostalCode;
+
+  /// Street, "city, district" and zip code, in reading order.
+  List<String> get lines => [
+    ?streetAddress,
+    [?cityName, ?districtName].join(', '),
+    ?zipPostalCode,
+  ].where((l) => l.isNotEmpty).toList();
+
+  AddressInput toInput() => AddressInput(
+    addressType: addressType,
+    fullName: fullName,
+    email: email,
+    phone: phone,
+    districtId: districtId,
+    cityId: cityId,
+    streetAddress: streetAddress,
+    zipPostalCode: zipPostalCode,
+  );
 }
 
 class OrderLine {

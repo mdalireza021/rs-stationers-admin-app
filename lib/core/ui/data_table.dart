@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'paged_list.dart' show pageSizeOptions;
 import 'tokens.dart';
@@ -12,9 +12,23 @@ class TableColumnSpec<T> {
     this.flex = 2,
     this.width,
     this.numeric = false,
+    this.id,
+    this.hideable = false,
+    this.header,
   });
 
   final String label;
+
+  /// Names the column for the column menu; defaults to [label].
+  final String? id;
+
+  /// Listed in the column menu, so it can be hidden.
+  final bool hideable;
+
+  /// Replaces the label in the header row (for example a select-all box).
+  final Widget Function(BuildContext context)? header;
+
+  String get key => id ?? label;
   final Widget Function(BuildContext context, T row) cell;
 
   /// Share of the free width; ignored when [width] is set.
@@ -32,6 +46,7 @@ class TableColumnSpec<T> {
     double? width,
     bool numeric = false,
     bool strong = false,
+    bool hideable = false,
   }) => TableColumnSpec<T>(
     label,
     (context, row) => Text(
@@ -44,6 +59,7 @@ class TableColumnSpec<T> {
     flex: flex,
     width: width,
     numeric: numeric,
+    hideable: hideable,
   );
 }
 
@@ -56,7 +72,11 @@ class AppDataTable<T> extends StatelessWidget {
     this.onRowTap,
     this.controller,
     this.busy = false,
+    this.isSelected,
   });
+
+  /// Highlights selected rows.
+  final bool Function(T row)? isSelected;
 
   final List<TableColumnSpec<T>> columns;
   final List<T> rows;
@@ -78,13 +98,16 @@ class AppDataTable<T> extends StatelessWidget {
         color: s.surfaceContainerLow,
         cells: [
           for (final c in columns)
-            Text(
-              c.label.toUpperCase(),
-              textAlign: c.numeric ? TextAlign.end : TextAlign.start,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(letterSpacing: 0.6, fontSize: 11.5),
-            ),
+            if (c.header != null)
+              c.header!(context)
+            else
+              Text(
+                c.label.toUpperCase(),
+                textAlign: c.numeric ? TextAlign.end : TextAlign.start,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(letterSpacing: 0.6, fontSize: 11.5),
+              ),
         ],
       ),
     );
@@ -108,6 +131,7 @@ class AppDataTable<T> extends StatelessWidget {
                     row: rows[i],
                     columns: columns,
                     onTap: onRowTap,
+                    selected: isSelected?.call(rows[i]) ?? false,
                   ),
                 ),
               ),
@@ -120,7 +144,13 @@ class AppDataTable<T> extends StatelessWidget {
 }
 
 class _HoverRow<T> extends StatelessWidget {
-  const _HoverRow({required this.row, required this.columns, this.onTap});
+  const _HoverRow({
+    required this.row,
+    required this.columns,
+    this.onTap,
+    this.selected = false,
+  });
+  final bool selected;
   final T row;
   final List<TableColumnSpec<T>> columns;
   final ValueChanged<T>? onTap;
@@ -129,7 +159,7 @@ class _HoverRow<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = Theme.of(context).colorScheme;
     return Material(
-      color: Colors.transparent,
+      color: selected ? s.primary.withValues(alpha: 0.07) : Colors.transparent,
       child: InkWell(
         onTap: onTap == null ? null : () => onTap!(row),
         hoverColor: s.primary.withValues(alpha: 0.04),
@@ -348,9 +378,8 @@ class _PageButton extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: Gap.sm),
             child: Text(
               '$page',
-              style: Theme.of(context).textTheme.labelLarge?.tabular.copyWith(
-                color: selected ? s.onPrimary : s.onSurface,
-              ),
+              style: Theme.of(context).textTheme.labelLarge?.tabular
+                  .copyWith(color: selected ? s.onPrimary : s.onSurface),
             ),
           ),
         ),

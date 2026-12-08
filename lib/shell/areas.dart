@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../features/activity_log/presentation/screens/activity_log_screen.dart';
+import '../features/addresses/presentation/screens/address_settings_screen.dart';
 import '../features/categories/presentation/screens/categories_screen.dart';
 import '../features/current_carts/presentation/screens/current_carts_screen.dart';
 import '../features/customers/presentation/screens/customers_screen.dart';
@@ -29,6 +30,7 @@ enum NavGroup {
   content('Content'),
   mobileApi('Mobile API'),
   store('Store setup'),
+  settings('Settings'),
   system('System');
 
   const NavGroup(this.label);
@@ -53,7 +55,7 @@ class AdminArea {
   final WidgetBuilder builder;
 }
 
-/// All 20 areas of the admin API. Administrators hold every permission today;
+/// All 21 areas of the admin API. Administrators hold every permission today;
 /// areas whose [AdminArea.permission] the server refuses are hidden (see
 /// `core/permissions.dart`).
 final adminAreas = <AdminArea>[
@@ -187,11 +189,19 @@ final adminAreas = <AdminArea>[
   ),
   AdminArea(
     '/settings',
-    'Settings',
+    'Store settings',
     Icons.settings_outlined,
-    NavGroup.store,
+    NavGroup.settings,
     'ManageSettings',
     (_) => const SettingsScreen(),
+  ),
+  AdminArea(
+    '/address-settings',
+    'Address settings',
+    Icons.home_work_outlined,
+    NavGroup.settings,
+    'ManageSettings',
+    (_) => const AddressSettingsScreen(),
   ),
   AdminArea(
     '/emails',

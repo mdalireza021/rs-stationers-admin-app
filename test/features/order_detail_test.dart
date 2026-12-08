@@ -1,9 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rs_sta_admin_app/core/api/paged.dart';
 import 'package:rs_sta_admin_app/core/error/failures.dart';
 import 'package:rs_sta_admin_app/core/result.dart';
+import 'package:rs_sta_admin_app/features/addresses/domain/entities/address_input.dart';
+import 'package:rs_sta_admin_app/features/addresses/domain/entities/address_settings.dart';
 import 'package:rs_sta_admin_app/features/orders/data/models/order_detail_model.dart';
 import 'package:rs_sta_admin_app/features/orders/domain/entities/order_detail.dart';
 import 'package:rs_sta_admin_app/features/orders/domain/entities/order_summary.dart';
@@ -27,21 +29,26 @@ Map<String, dynamic> _json({
   'paymentMethodName': 'Cash on delivery',
   'shippingMethodName': 'Standard delivery',
   'shippingAddress': {
-    'firstName': 'Jane',
-    'lastName': 'Doe',
+    'addressType': 2,
+    'fullName': 'Jane Doe',
     'email': null,
     'phone': '+8801700000000',
+    'districtId': 14,
     'districtName': 'Dhaka',
+    'cityId': 6,
     'cityName': 'Mirpur',
-    'area': null,
     'streetAddress': 'House 12, Road 5',
     'zipPostalCode': '1216',
   },
   'billingAddress': {
-    'firstName': 'Jane',
-    'lastName': '',
-    'phone': '1',
-    'streetAddress': 'x',
+    'addressType': 1,
+    'fullName': 'Jane',
+    'phone': null,
+    'districtId': 1,
+    'districtName': 'Bandarban',
+    'cityId': null,
+    'cityName': null,
+    'streetAddress': null,
   },
   'items': [
     {
@@ -103,6 +110,16 @@ class _Repo implements OrdersRepository {
   @override
   Future<Result<Paged<OrderSummary>>> getOrders(ListParams params) =>
       throw UnimplementedError();
+
+  @override
+  Future<Result<void>> updateAddresses(
+    int id, {
+    required DateTime updatedAt,
+    required AddressSettings settings,
+    AddressInput? shipping,
+    AddressInput? billing,
+    bool recalculateShipping = false,
+  }) => throw UnimplementedError();
 }
 
 Future<_Repo> _pump(WidgetTester t, Result<OrderDetail> next) async {
@@ -121,13 +138,17 @@ void main() {
   test('model parses nulls and builds a readable address', () {
     final o = orderDetailFromJson(_json());
     expect(o.customerId, isNull);
-    expect(o.shippingAddress.name, 'Jane Doe');
+    expect(o.shippingAddress.fullName, 'Jane Doe');
+    expect(o.shippingAddress.addressType, AddressType.office);
+    expect(o.shippingAddress.cityId, 6);
     expect(o.shippingAddress.lines, [
       'House 12, Road 5',
       'Mirpur, Dhaka',
       '1216',
     ]);
-    expect(o.billingAddress.name, 'Jane');
+    expect(o.billingAddress.fullName, 'Jane');
+    expect(o.billingAddress.phone, isNull);
+    expect(o.billingAddress.lines, ['Bandarban']);
     expect(o.updatedAt, DateTime.utc(2026, 1, 2));
   });
 
@@ -159,6 +180,8 @@ void main() {
     final repo = await _pump(t, Ok(orderDetailFromJson(_json())));
     expect(find.text('RS-000001'), findsOneWidget);
     expect(find.text('Classic Canvas Sneaker'), findsOneWidget);
+    expect(find.text('Jane Doe (Office)'), findsOneWidget);
+    expect(find.byTooltip('Edit addresses'), findsOneWidget);
     await t.tap(find.text('Start processing'));
     await t.pumpAndSettle();
     expect(repo.ran, [OrderAction.process]);

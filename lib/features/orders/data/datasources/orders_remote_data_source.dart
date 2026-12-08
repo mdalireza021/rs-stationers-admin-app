@@ -38,11 +38,15 @@ class OrdersRemoteDataSource {
     bool displayToCustomer,
   ) async => orderDetailFromJson(
     unwrap(
-          await _dio.post(
-            Endpoints.orderNotes(id),
-            data: {'note': note, 'displayToCustomer': displayToCustomer},
-          ),
-        )
-        as Map<String, dynamic>,
+      await _dio.post(
+        Endpoints.orderNotes(id),
+        data: {'note': note, 'displayToCustomer': displayToCustomer},
+      ),
+    ) as Map<String, dynamic>,
   );
+
+  /// Replaces the order's addresses. [body] carries `updatedAt` and the
+  /// addresses that changed.
+  Future<void> updateAddresses(int id, Map<String, dynamic> body) =>
+      _dio.put(Endpoints.orderAddresses(id), data: body);
 }

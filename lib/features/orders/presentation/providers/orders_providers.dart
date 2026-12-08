@@ -40,6 +40,10 @@ final addOrderNoteUseCaseProvider = Provider(
   (ref) => AddOrderNoteUseCase(ref.watch(ordersRepositoryProvider)),
 );
 
+final updateOrderAddressesUseCaseProvider = Provider(
+  (ref) => UpdateOrderAddressesUseCase(ref.watch(ordersRepositoryProvider)),
+);
+
 final orderDetailProvider = FutureProvider.autoDispose.family<OrderDetail, int>(
   (ref, id) async =>
       (await ref.watch(getOrderUseCaseProvider)(id)).getOrThrow(),

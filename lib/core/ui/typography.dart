@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The app's type family. The font files live in `assets/fonts/` (see README);
 /// when they are missing Flutter falls back to the platform font.

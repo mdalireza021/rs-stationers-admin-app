@@ -26,10 +26,15 @@ abstract final class Endpoints {
   static String order(int id) => '$orders/$id';
   static String orderAction(int id, String action) => '${order(id)}/$action';
   static String orderNotes(int id) => '${order(id)}/notes';
+  static String orderAddresses(int id) => '${order(id)}/addresses';
   static const ordersExport = '$orders/export';
 
   // Customers and sales
   static const customers = '/admin/customers';
+  static String customer(int id) => '$customers/$id';
+  static String customerAddresses(int id) => '${customer(id)}/addresses';
+  static String customerAddress(int id, int addressId) =>
+      '${customerAddresses(id)}/$addressId';
   static const customersExport = '$customers/export';
   static const shoppingCarts = '/admin/shopping-carts';
   static const discounts = '/admin/discounts';
@@ -37,6 +42,7 @@ abstract final class Endpoints {
   // Content and messaging
   static const topics = '/admin/topics';
   static const homeSliders = '/admin/home-sliders';
+  static String homeSlider(int id) => '$homeSliders/$id';
   static const emails = '/admin/emails';
   static const messageTemplates = '/admin/message-templates';
 
@@ -52,8 +58,11 @@ abstract final class Endpoints {
   static const settings = '/admin/settings';
   static const appLandingSettings = '$settings/app-landing';
   static const storefrontSettings = '$settings/storefront';
+  static const addressSettings = '$settings/address';
   static const shippingMethods = '/admin/shipping/methods';
   static const districts = '/admin/directory/districts';
+  static String districtCities(int districtId) =>
+      '$districts/$districtId/cities';
 
   // System
   static const activityLog = '/admin/activity-log';

@@ -9,6 +9,21 @@ abstract interface class FilePickerService {
   /// Throws `FileRejectedFailure` when the file breaks [rule]. Any temporary
   /// copy the platform made is deleted before this returns.
   Future<PickedFile?> pick(FileRule rule);
+
+  /// Several files at once; empty if the user cancelled. Files that break
+  /// [rule] are not returned but listed in [PickedFiles.rejected].
+  Future<PickedFiles> pickMany(FileRule rule);
+}
+
+/// The outcome of [FilePickerService.pickMany].
+class PickedFiles {
+  const PickedFiles(this.files, {this.rejected = const []});
+  final List<PickedFile> files;
+
+  /// "name: reason" for each file left out.
+  final List<String> rejected;
+
+  static const none = PickedFiles([]);
 }
 
 /// Hands a downloaded file to the user without keeping it on the device

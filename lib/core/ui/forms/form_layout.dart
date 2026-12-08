@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../error/failures.dart';
 import '../page_title.dart';
@@ -100,7 +100,12 @@ class AppFormScaffold extends StatelessWidget {
     this.menu = const [],
     this.subtitle,
     this.section,
+    this.sections = const [],
   });
+
+  /// Jump links to the form's sections: a side menu on wide screens, a row
+  /// of chips on phones. Empty shows none.
+  final List<FormNavEntry> sections;
 
   /// The list this form belongs to, for the breadcrumb on wide screens.
   final String? section;
@@ -209,34 +214,37 @@ class AppFormScaffold extends StatelessWidget {
         body: Column(
           children: [
             Expanded(
-              child: Form(
-                key: formKey,
-                onChanged: onChanged,
-                child: AbsorbPointer(
-                  absorbing: saving,
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(
-                        maxWidth: ContentWidth.form,
-                      ),
-                      // Not a ListView: fields scrolled out of view must still
-                      // be built so the form can validate them.
-                      child: SingleChildScrollView(
-                        keyboardDismissBehavior:
-                            ScrollViewKeyboardDismissBehavior.onDrag,
-                        padding: const EdgeInsets.fromLTRB(
-                          Gap.md,
-                          Gap.md,
-                          Gap.md,
-                          Gap.xl,
+              child: _withSectionNav(
+                wide: wide,
+                child: Form(
+                  key: formKey,
+                  onChanged: onChanged,
+                  child: AbsorbPointer(
+                    absorbing: saving,
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(
+                          maxWidth: ContentWidth.form,
                         ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            if (failure != null)
-                              _RevealOnShow(child: FailureBanner(failure!)),
-                            ...children,
-                          ],
+                        // Not a ListView: fields scrolled out of view must still
+                        // be built so the form can validate them.
+                        child: SingleChildScrollView(
+                          keyboardDismissBehavior:
+                              ScrollViewKeyboardDismissBehavior.onDrag,
+                          padding: const EdgeInsets.fromLTRB(
+                            Gap.md,
+                            Gap.md,
+                            Gap.md,
+                            Gap.xl,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              if (failure != null)
+                                _RevealOnShow(child: FailureBanner(failure!)),
+                              ...children,
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -268,6 +276,181 @@ class AppFormScaffold extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+
+  Widget _withSectionNav({required bool wide, required Widget child}) =>
+      sections.isEmpty
+      ? child
+      : _SectionedBody(sections: sections, wide: wide, child: child);
+}
+
+/// One link of [AppFormScaffold.sections]: put [key] on the section it jumps
+/// to (for example `FormSection(key: entry.key, ...)`). A form that rebuilds
+/// its entries keeps the keys in its state and passes them in.
+class FormNavEntry {
+  FormNavEntry(this.label, {GlobalKey? key, this.count, this.hasError = false})
+    : key = key ?? GlobalKey(debugLabel: label);
+  final String label;
+  final GlobalKey key;
+
+  /// Shown after the label, for example the number of pictures.
+  final int? count;
+
+  /// Marks a section with an invalid or rejected field.
+  final bool hasError;
+}
+
+class _SectionedBody extends StatefulWidget {
+  const _SectionedBody({
+    required this.sections,
+    required this.wide,
+    required this.child,
+  });
+  final List<FormNavEntry> sections;
+  final bool wide;
+  final Widget child;
+
+  @override
+  State<_SectionedBody> createState() => _SectionedBodyState();
+}
+
+class _SectionedBodyState extends State<_SectionedBody> {
+  int _active = 0;
+
+  /// The last section whose top has scrolled near the top of the view.
+  bool _onScroll(ScrollNotification n) {
+    if (n.depth != 0 && n.metrics.axis != Axis.vertical) return false;
+    final view = context.findRenderObject() as RenderBox?;
+    if (view == null) return false;
+    final top = view.localToGlobal(Offset.zero).dy + 120;
+    var active = 0;
+    for (var i = 0; i < widget.sections.length; i++) {
+      final box =
+          widget.sections[i].key.currentContext?.findRenderObject()
+              as RenderBox?;
+      if (box == null || !box.attached) continue;
+      if (box.localToGlobal(Offset.zero).dy <= top) active = i;
+    }
+    if (n.metrics.pixels >= n.metrics.maxScrollExtent - 4) {
+      active = widget.sections.length - 1;
+    }
+    if (active != _active) setState(() => _active = active);
+    return false;
+  }
+
+  void _go(int i) {
+    setState(() => _active = i);
+    final c = widget.sections[i].key.currentContext;
+    if (c != null) {
+      Scrollable.ensureVisible(c, duration: Motion.normal, curve: Motion.curve);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    final s = t.colorScheme;
+    Widget label(FormNavEntry e) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Flexible(child: Text(e.label, overflow: TextOverflow.ellipsis)),
+        if (e.count != null) ...[
+          const SizedBox(width: Gap.xs),
+          Text('${e.count}', style: TextStyle(color: s.onSurfaceVariant)),
+        ],
+        if (e.hasError) ...[
+          const SizedBox(width: Gap.xs),
+          Icon(
+            Icons.error_rounded,
+            size: IconSizes.sm,
+            color: s.error,
+            semanticLabel: 'has errors',
+          ),
+        ],
+      ],
+    );
+    final body = NotificationListener<ScrollNotification>(
+      onNotification: _onScroll,
+      child: widget.child,
+    );
+    if (widget.wide) {
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 220,
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(Gap.md, Gap.lg, 0, Gap.md),
+              children: [
+                for (var i = 0; i < widget.sections.length; i++)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 2),
+                    child: Material(
+                      color: i == _active
+                          ? s.secondaryContainer
+                          : Colors.transparent,
+                      borderRadius: BorderRadius.circular(Radii.sm),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(Radii.sm),
+                        onTap: () => _go(i),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: Gap.md - 4,
+                            vertical: Gap.sm + 2,
+                          ),
+                          child: DefaultTextStyle.merge(
+                            style: t.textTheme.bodyMedium?.copyWith(
+                              fontWeight: i == _active
+                                  ? FontWeight.w600
+                                  : FontWeight.w400,
+                              color: i == _active
+                                  ? s.onSecondaryContainer
+                                  : s.onSurfaceVariant,
+                            ),
+                            child: label(widget.sections[i]),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          Expanded(child: body),
+        ],
+      );
+    }
+    return Column(
+      children: [
+        Material(
+          color: s.surface,
+          child: SizedBox(
+            height: 52,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(
+                horizontal: Gap.md,
+                vertical: Gap.sm,
+              ),
+              children: [
+                for (var i = 0; i < widget.sections.length; i++)
+                  Padding(
+                    padding: const EdgeInsets.only(right: Gap.sm),
+                    child: ChoiceChip(
+                      label: label(widget.sections[i]),
+                      selected: i == _active,
+                      showCheckmark: false,
+                      onSelected: (_) => _go(i),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        const Divider(height: 1),
+        Expanded(child: body),
+      ],
     );
   }
 }

@@ -41,4 +41,49 @@ class FilePickerServiceImpl implements FilePickerService {
       await FilePicker.clearTemporaryFiles().catchError((_) {});
     }
   }
+
+  @override
+  Future<PickedFiles> pickMany(FileRule rule) async {
+    try {
+      final picked = await FilePicker.pickFiles(
+        type: rule.image ? FileType.image : FileType.custom,
+        allowedExtensions: rule.image ? null : rule.extensions,
+        darwinOptions: const DarwinOptions(
+          assetRepresentationMode: DarwinAssetRepresentationMode.compatible,
+        ),
+      );
+      final files = <PickedFile>[];
+      final rejected = <String>[];
+      for (final f in picked) {
+        try {
+          final size = await f.length();
+          final early = size == null ? null : rule.check(f.name, size);
+          if (early != null) {
+            rejected.add('${f.name}: $early');
+            continue;
+          }
+          final bytes = await f.readAsBytes();
+          final late = rule.check(f.name, bytes.length);
+          if (late != null) {
+            rejected.add('${f.name}: $late');
+            continue;
+          }
+          files.add(
+            PickedFile(
+              name: f.name,
+              bytes: bytes,
+              mimeType: rule.mimeFor(f.name),
+            ),
+          );
+        } catch (_) {
+          rejected.add('${f.name}: could not open it.');
+        }
+      }
+      return PickedFiles(files, rejected: rejected);
+    } catch (_) {
+      throw const FileRejectedFailure('Could not open those files.');
+    } finally {
+      await FilePicker.clearTemporaryFiles().catchError((_) {});
+    }
+  }
 }

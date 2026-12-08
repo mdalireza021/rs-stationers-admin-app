@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -88,6 +88,14 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
           section: 'Orders',
         ),
         actions: [
+          if (detail.value?.editable ?? false)
+            IconButton(
+              tooltip: 'Edit addresses',
+              onPressed: _busy
+                  ? null
+                  : () => context.push('/orders/${widget.orderId}/addresses'),
+              icon: const Icon(Icons.edit_location_alt_outlined),
+            ),
           IconButton(
             tooltip: 'Add note',
             onPressed: detail.hasValue && !_busy ? _addNote : null,
@@ -243,8 +251,8 @@ class _Body extends StatelessWidget {
   }
 
   List<Widget> _addressRows(OrderAddress a) => [
-    Text(a.name),
-    Text(a.phone),
+    Text('${a.fullName} (${a.addressType.label})'),
+    if (a.phone != null) Text(a.phone!),
     if (a.email != null) Text(a.email!),
     for (final l in a.lines) Text(l),
   ];

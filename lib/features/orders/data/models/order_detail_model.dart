@@ -1,4 +1,5 @@
 import '../../../../core/format.dart';
+import '../../../addresses/domain/entities/address_input.dart';
 import '../../domain/entities/order_detail.dart';
 
 double _d(dynamic v) => (v as num?)?.toDouble() ?? 0;
@@ -9,16 +10,19 @@ OrderAddress _address(Map<String, dynamic> j) {
     return v == null || v.trim().isEmpty ? null : v.trim();
   }
 
+  int? n(String k) => (j[k] as num?)?.toInt();
+
   return OrderAddress(
-    name: '${s('firstName') ?? ''} ${s('lastName') ?? ''}'.trim(),
+    addressType: AddressType.fromCode(n('addressType')),
+    fullName: s('fullName') ?? '',
     email: s('email'),
-    phone: s('phone') ?? '',
-    lines: [
-      ?s('streetAddress'),
-      ?s('area'),
-      [s('cityName'), s('districtName')].whereType<String>().join(', '),
-      ?s('zipPostalCode'),
-    ].where((l) => l.isNotEmpty).toList(),
+    phone: s('phone'),
+    districtId: n('districtId'),
+    districtName: s('districtName'),
+    cityId: n('cityId'),
+    cityName: s('cityName'),
+    streetAddress: s('streetAddress'),
+    zipPostalCode: s('zipPostalCode'),
   );
 }
 

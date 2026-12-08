@@ -23,7 +23,7 @@ final saveMobileConfigUseCaseProvider = Provider(
 );
 
 final mobileConfigProvider = FutureProvider.autoDispose<MobileConfig>(
-  (ref) async => (await ref.watch(loadMobileConfigUseCaseProvider)(
-    const NoParams(),
-  )).getOrThrow(),
+  (ref) async =>
+      (await ref.watch(loadMobileConfigUseCaseProvider)(const NoParams()))
+          .getOrThrow(),
 );

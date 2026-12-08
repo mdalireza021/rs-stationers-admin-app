@@ -18,7 +18,7 @@ final getDashboardUseCaseProvider = Provider(
 );
 
 final dashboardProvider = FutureProvider.autoDispose<Dashboard>(
-  (ref) async => (await ref.watch(getDashboardUseCaseProvider)(
-    const NoParams(),
-  )).getOrThrow(),
+  (ref) async =>
+      (await ref.watch(getDashboardUseCaseProvider)(const NoParams()))
+          .getOrThrow(),
 );

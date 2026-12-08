@@ -1,6 +1,9 @@
 import '../../../../core/api/guard.dart';
 import '../../../../core/result.dart';
 import '../../../../core/api/paged.dart';
+import '../../../addresses/data/models/address_input_model.dart';
+import '../../../addresses/domain/entities/address_input.dart';
+import '../../../addresses/domain/entities/address_settings.dart';
 import '../../domain/entities/order_detail.dart';
 import '../../domain/entities/order_summary.dart';
 import '../../domain/repositories/orders_repository.dart';
@@ -28,4 +31,31 @@ class OrdersRepositoryImpl implements OrdersRepository {
     String note, {
     required bool displayToCustomer,
   }) => guard(() => _remote.addNote(id, note, displayToCustomer));
+
+  @override
+  Future<Result<void>> updateAddresses(
+    int id, {
+    required DateTime updatedAt,
+    required AddressSettings settings,
+    AddressInput? shipping,
+    AddressInput? billing,
+    bool recalculateShipping = false,
+  }) => guard(
+    () => _remote.updateAddresses(id, {
+      'updatedAt': updatedAt.toUtc().toIso8601String(),
+      if (shipping != null)
+        'shippingAddress': addressInputToJson(
+          shipping,
+          settings,
+          withDefault: false,
+        ),
+      if (billing != null)
+        'billingAddress': addressInputToJson(
+          billing,
+          settings,
+          withDefault: false,
+        ),
+      if (recalculateShipping) 'recalculateShipping': true,
+    }),
+  );
 }

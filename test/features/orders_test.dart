@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:rs_sta_admin_app/core/api/paged.dart';
 import 'package:rs_sta_admin_app/core/error/failures.dart';
 import 'package:rs_sta_admin_app/core/result.dart';
+import 'package:rs_sta_admin_app/features/addresses/domain/entities/address_input.dart';
+import 'package:rs_sta_admin_app/features/addresses/domain/entities/address_settings.dart';
 import 'package:rs_sta_admin_app/features/orders/data/models/order_summary_model.dart';
 import 'package:rs_sta_admin_app/features/orders/domain/entities/order_detail.dart';
 import 'package:rs_sta_admin_app/features/orders/domain/entities/order_summary.dart';
@@ -49,6 +51,16 @@ class _FakeRepo implements OrdersRepository {
     String note, {
     required bool displayToCustomer,
   }) => throw UnimplementedError();
+
+  @override
+  Future<Result<void>> updateAddresses(
+    int id, {
+    required DateTime updatedAt,
+    required AddressSettings settings,
+    AddressInput? shipping,
+    AddressInput? billing,
+    bool recalculateShipping = false,
+  }) => throw UnimplementedError();
 }
 
 Paged<OrderSummary> _page(int n, List<int> ids, int totalPages) => Paged(
@@ -65,6 +77,24 @@ void main() {
     expect(o.orderTotal, 2960.0);
     expect(o.customerEmail, isNull);
     expect(o.createdAt, DateTime.utc(2026, 1, 1));
+  });
+
+  test('a missing phone parses as null', () {
+    final o = OrderSummaryModel.fromJson({
+      'orderId': 8,
+      'customOrderNumber': 'RS-8',
+      'customerId': null,
+      'customerName': 'Guest',
+      'customerEmail': null,
+      'phone': null,
+      'orderStatus': 'Pending',
+      'paymentStatus': 'Pending',
+      'shippingStatus': 'NotYetShipped',
+      'itemCount': 1,
+      'orderTotal': 100,
+      'createdAt': '2026-01-01T00:00:00.000Z',
+    });
+    expect(o.phone, isNull);
   });
 
   test('use case delegates to the repository', () async {

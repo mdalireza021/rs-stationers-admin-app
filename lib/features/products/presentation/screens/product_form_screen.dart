@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -11,6 +11,8 @@ import '../../../manufacturers/presentation/providers/manufacturers_providers.da
 import '../../domain/entities/product_detail.dart';
 import '../../domain/usecases/product_use_cases.dart';
 import '../providers/products_providers.dart';
+import '../widgets/product_pictures_editor.dart';
+import '../widgets/product_specs_editor.dart';
 import 'variants_editor_screen.dart';
 
 /// Creates a product ([productId] null) or edits one.
@@ -88,6 +90,12 @@ class _ProductFormState extends ConsumerState<_ProductForm>
   late List<int> _brands = [..._src.manufacturerIds];
   late List<ProductAttribute> _attributes = [..._src.catalog.attributes];
   late List<ProductCombination> _combinations = [..._src.catalog.combinations];
+  late List<ProductPicture> _pictures = [..._src.catalog.pictures]
+    ..sort((a, b) => a.displayOrder.compareTo(b.displayOrder));
+  late List<ProductSpecification> _specs = [..._src.catalog.specifications];
+
+  /// Where the section links jump to; kept so they survive rebuilds.
+  final _navKeys = [for (var i = 0; i < 7; i++) GlobalKey()];
   bool get _editing => widget.existing != null;
 
   @override
@@ -177,6 +185,11 @@ class _ProductFormState extends ConsumerState<_ProductForm>
         ? null
         : int.tryParse(_stock.text.trim()) ?? 0,
     catalog: _src.catalog.copyWith(
+      pictures: _pictures,
+      specifications: [
+        for (final sp in _specs)
+          if (sp.name.isNotEmpty || sp.value.isNotEmpty) sp,
+      ],
       attributes: _attributes,
       combinations: _combinationsToSend(),
     ),
@@ -215,6 +228,71 @@ class _ProductFormState extends ConsumerState<_ProductForm>
     _set(() {
       _attributes = r.attributes;
       _combinations = r.combinations;
+    });
+  }
+
+  /// Removes [p] after a confirmation when a value or variant shows it; those
+  /// references are cleared, since the server refuses unknown picture ids.
+  Future<void> _removePicture(ProductPicture p) async {
+    final id = p.pictureId;
+    final usedByValues = _attributes
+        .expand((a) => a.values)
+        .where((v) => v.pictureId == id)
+        .length;
+    final usedByVariants = _combinations.where((c) => c.pictureId == id).length;
+    if (usedByValues + usedByVariants > 0 &&
+        !await confirmDialog(
+          context,
+          title: 'Remove picture',
+          message:
+              'It is shown for ${[if (usedByValues > 0) '$usedByValues attribute value(s)', if (usedByVariants > 0) '$usedByVariants variant(s)'].join(' and ')}. They will show the main picture instead.',
+          confirm: 'Remove',
+          destructive: true,
+          icon: Icons.delete_outline_rounded,
+        )) {
+      return;
+    }
+    if (!mounted) return;
+    _set(() {
+      _pictures = [
+        for (final (i, x) in _pictures.where((x) => x.pictureId != id).indexed)
+          x.copyWith(displayOrder: i),
+      ];
+      _attributes = [
+        for (final a in _attributes)
+          ProductAttribute(
+            attributeId: a.attributeId,
+            name: a.name,
+            controlType: a.controlType,
+            isRequired: a.isRequired,
+            displayOrder: a.displayOrder,
+            values: [
+              for (final v in a.values)
+                v.pictureId == id
+                    ? AttributeValue(
+                        valueId: v.valueId,
+                        name: v.name,
+                        colorRgb: v.colorRgb,
+                        priceAdjustment: v.priceAdjustment,
+                        isPreSelected: v.isPreSelected,
+                        displayOrder: v.displayOrder,
+                      )
+                    : v,
+            ],
+          ),
+      ];
+      _combinations = [
+        for (final c in _combinations)
+          c.pictureId == id
+              ? ProductCombination(
+                  selections: c.selections,
+                  sku: c.sku,
+                  stockQuantity: c.stockQuantity,
+                  overriddenPrice: c.overriddenPrice,
+                  overriddenOldPrice: c.overriddenOldPrice,
+                )
+              : c,
+      ];
     });
   }
 
@@ -376,11 +454,42 @@ class _ProductFormState extends ConsumerState<_ProductForm>
       subtitle: _editing ? 'Product #${p!.productId}' : null,
       formKey: formKey,
       saving: saving,
+      uploading: uploading,
       dirty: dirty,
       failure: failure,
       onChanged: markDirty,
       onSave: _save,
       onLeave: leave,
+      sections: [
+        FormNavEntry(
+          'Basics',
+          key: _navKeys[0],
+          hasError: ['name', 'sku', 'seName'].any((f) => fieldError(f) != null),
+        ),
+        FormNavEntry(
+          'Pricing and stock',
+          key: _navKeys[1],
+          hasError: [
+            'price',
+            'oldPrice',
+            'orderMinimumQuantity',
+            'orderMaximumQuantity',
+          ].any((f) => fieldError(f) != null),
+        ),
+        FormNavEntry('Organisation', key: _navKeys[2]),
+        FormNavEntry('Pictures', key: _navKeys[3], count: _pictures.length),
+        FormNavEntry(
+          'Specifications',
+          key: _navKeys[4],
+          count: _specs.where((x) => x.name.isNotEmpty).length,
+        ),
+        FormNavEntry('Options', key: _navKeys[5]),
+        FormNavEntry(
+          'Variants',
+          key: _navKeys[6],
+          count: _combinations.isEmpty ? null : _combinations.length,
+        ),
+      ],
       menu: [
         if (_editing) ...[
           FormMenuAction(
@@ -413,6 +522,7 @@ class _ProductFormState extends ConsumerState<_ProductForm>
             ),
           ),
         FormSection(
+          key: _navKeys[0],
           title: 'Basics',
           children: [
             FormFull(
@@ -460,6 +570,7 @@ class _ProductFormState extends ConsumerState<_ProductForm>
           ],
         ),
         FormSection(
+          key: _navKeys[1],
           title: 'Pricing and stock',
           children: [
             MoneyField(
@@ -545,6 +656,7 @@ class _ProductFormState extends ConsumerState<_ProductForm>
           ],
         ),
         FormSection(
+          key: _navKeys[2],
           title: 'Organisation',
           children: [
             FormFull(
@@ -588,6 +700,36 @@ class _ProductFormState extends ConsumerState<_ProductForm>
           ],
         ),
         FormSection(
+          key: _navKeys[3],
+          title: 'Pictures',
+          description:
+              'The first picture is the main one, shown in lists and the cart.',
+          columns: 1,
+          children: [
+            ProductPicturesEditor(
+              pictures: _pictures,
+              enabled: !saving,
+              onBusyChanged: setUploading,
+              onChanged: (v) => _set(() => _pictures = v),
+              onRemove: _removePicture,
+            ),
+          ],
+        ),
+        FormSection(
+          key: _navKeys[4],
+          title: 'Specifications',
+          description: 'Shown as a table on the product page, in this order.',
+          columns: 1,
+          children: [
+            ProductSpecsEditor(
+              initial: _specs,
+              enabled: !saving,
+              onChanged: (v) => _set(() => _specs = v),
+            ),
+          ],
+        ),
+        FormSection(
+          key: _navKeys[5],
           title: 'Options',
           children: [
             if (!_editing)
@@ -619,6 +761,7 @@ class _ProductFormState extends ConsumerState<_ProductForm>
           ],
         ),
         FormSection(
+          key: _navKeys[6],
           title: 'Variants',
           columns: 1,
           children: [
@@ -635,11 +778,7 @@ class _ProductFormState extends ConsumerState<_ProductForm>
                 label: const Text('Edit variants'),
               ),
             ),
-            Text(
-              'Changes are saved with the product. '
-              '${_src.catalog.pictures.length} picture(s) and ${_src.catalog.specifications.length} specification(s) are kept unchanged.',
-              style: text.bodySmall,
-            ),
+            Text('Changes are saved with the product.', style: text.bodySmall),
           ],
         ),
       ],

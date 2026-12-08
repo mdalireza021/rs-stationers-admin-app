@@ -50,6 +50,16 @@ abstract final class Validators {
         : message ?? 'Enter a valid email';
   };
 
+  /// Empty is allowed; otherwise 7 to 15 digits, optionally starting with +.
+  /// Spaces, `-`, `(`, `)` and `.` are ignored, as the server drops them.
+  static FieldValidator phone({String? message}) => (v) {
+    final t = (v ?? '').trim().replaceAll(RegExp(r'[\s\-().]'), '');
+    if (t.isEmpty) return null;
+    return RegExp(r'^\+?\d{7,15}$').hasMatch(t)
+        ? null
+        : message ?? '7 to 15 digits, optionally starting with +';
+  };
+
   /// Runs [validators] in order and returns the first error.
   static FieldValidator compose(List<FieldValidator> validators) => (v) {
     for (final f in validators) {

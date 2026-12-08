@@ -18,7 +18,7 @@ final getShippingMethodsUseCaseProvider = Provider(
 );
 
 final shippingListProvider = FutureProvider.autoDispose<List<ShippingMethod>>(
-  (ref) async => (await ref.watch(getShippingMethodsUseCaseProvider)(
-    const NoParams(),
-  )).getOrThrow(),
+  (ref) async =>
+      (await ref.watch(getShippingMethodsUseCaseProvider)(const NoParams()))
+          .getOrThrow(),
 );

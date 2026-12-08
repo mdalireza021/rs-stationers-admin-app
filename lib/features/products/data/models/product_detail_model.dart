@@ -34,8 +34,15 @@ ProductDetail productDetailFromJson(Map<String, dynamic> j) => ProductDetail(
     markAsNew: (j['markAsNew'] as bool?) ?? false,
     displayOrder: (j['displayOrder'] as num?)?.toInt() ?? 0,
     catalog: ProductCatalogData(
-      pictures: _maps(j['pictures']),
-      specifications: _maps(j['specifications']),
+      pictures: [for (final p in _maps(j['pictures'])) _picture(p)],
+      specifications: [
+        for (final sp in _maps(j['specifications']))
+          ProductSpecification(
+            name: sp['name'] as String? ?? '',
+            value: sp['value'] as String? ?? '',
+            displayOrder: (sp['displayOrder'] as num?)?.toInt() ?? 0,
+          ),
+      ],
       attributes: [for (final a in _maps(j['attributes'])) _attribute(a)],
       combinations: [for (final c in _maps(j['combinations'])) _combination(c)],
     ),
@@ -53,6 +60,16 @@ double? _price(dynamic v) {
   final n = (v as num?)?.toDouble();
   return n == null || n == 0 ? null : n;
 }
+
+ProductPicture _picture(Map<String, dynamic> p) => ProductPicture(
+  pictureId: (p['pictureId'] as num).toInt(),
+  imageUrl: p['imageUrl'] as String,
+  thumbImageUrl: p['thumbImageUrl'] as String?,
+  fullSizeImageUrl: p['fullSizeImageUrl'] as String?,
+  title: p['title'] as String?,
+  alternateText: p['alternateText'] as String?,
+  displayOrder: (p['displayOrder'] as num?)?.toInt() ?? 0,
+);
 
 ProductAttribute _attribute(Map<String, dynamic> a) => ProductAttribute(
   attributeId: (a['attributeId'] as num).toInt(),
@@ -143,8 +160,22 @@ Map<String, dynamic> productInputToJson(ProductInput p) => {
   'showOnHomepage': p.showOnHomepage,
   'markAsNew': p.markAsNew,
   'displayOrder': p.displayOrder,
-  'pictures': p.catalog.pictures,
-  'specifications': p.catalog.specifications,
+  'pictures': [
+    for (final pic in p.catalog.pictures)
+      {
+        'pictureId': pic.pictureId,
+        'imageUrl': pic.imageUrl,
+        'thumbImageUrl': pic.thumbImageUrl,
+        'fullSizeImageUrl': pic.fullSizeImageUrl,
+        'title': pic.title,
+        'alternateText': pic.alternateText,
+        'displayOrder': pic.displayOrder,
+      },
+  ],
+  'specifications': [
+    for (final sp in p.catalog.specifications)
+      {'name': sp.name, 'value': sp.value, 'displayOrder': sp.displayOrder},
+  ],
   'attributes': p.catalog.attributes.map(_attributeJson).toList(),
   'combinations': p.catalog.combinations.map(_combinationJson).toList(),
 };

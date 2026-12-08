@@ -82,11 +82,62 @@ class ProductCombination {
           .join('|');
 }
 
+/// A picture of a product. Attribute values and variants refer to it by
+/// [pictureId], which is unique within the product.
+class ProductPicture {
+  const ProductPicture({
+    required this.pictureId,
+    required this.imageUrl,
+    this.thumbImageUrl,
+    this.fullSizeImageUrl,
+    this.title,
+    this.alternateText,
+    this.displayOrder = 0,
+  });
+
+  final int pictureId;
+  final String imageUrl;
+
+  /// Fall back to [imageUrl] on the server when null.
+  final String? thumbImageUrl;
+  final String? fullSizeImageUrl;
+  final String? title;
+  final String? alternateText;
+  final int displayOrder;
+
+  String get previewUrl => thumbImageUrl ?? imageUrl;
+
+  ProductPicture copyWith({
+    String? title,
+    String? alternateText,
+    int? displayOrder,
+  }) => ProductPicture(
+    pictureId: pictureId,
+    imageUrl: imageUrl,
+    thumbImageUrl: thumbImageUrl,
+    fullSizeImageUrl: fullSizeImageUrl,
+    title: title ?? this.title,
+    alternateText: alternateText ?? this.alternateText,
+    displayOrder: displayOrder ?? this.displayOrder,
+  );
+}
+
+/// A name and value shown in the product's specification table.
+class ProductSpecification {
+  const ProductSpecification({
+    required this.name,
+    required this.value,
+    this.displayOrder = 0,
+  });
+  final String name;
+  final String value;
+  final int displayOrder;
+}
+
 /// Pictures, specifications, attributes and variants of a product.
 ///
-/// The admin API replaces the whole product on save. Pictures and
-/// specifications are carried through exactly as the server sent them;
-/// attributes and variants are edited in the variants editor.
+/// The admin API replaces the whole product on save, so all of them are sent
+/// every time. Attributes and variants are edited in the variants editor.
 class ProductCatalogData {
   const ProductCatalogData({
     this.pictures = const [],
@@ -95,19 +146,21 @@ class ProductCatalogData {
     this.combinations = const [],
   });
 
-  final List<Map<String, dynamic>> pictures;
-  final List<Map<String, dynamic>> specifications;
+  final List<ProductPicture> pictures;
+  final List<ProductSpecification> specifications;
   final List<ProductAttribute> attributes;
   final List<ProductCombination> combinations;
 
   bool get hasCombinations => combinations.isNotEmpty;
 
   ProductCatalogData copyWith({
+    List<ProductPicture>? pictures,
+    List<ProductSpecification>? specifications,
     List<ProductAttribute>? attributes,
     List<ProductCombination>? combinations,
   }) => ProductCatalogData(
-    pictures: pictures,
-    specifications: specifications,
+    pictures: pictures ?? this.pictures,
+    specifications: specifications ?? this.specifications,
     attributes: attributes ?? this.attributes,
     combinations: combinations ?? this.combinations,
   );

@@ -1,4 +1,6 @@
 import '../../../../core/result.dart';
+import '../../../addresses/domain/entities/address_input.dart';
+import '../../../addresses/domain/entities/address_settings.dart';
 import '../entities/order_detail.dart';
 import '../repositories/orders_repository.dart';
 
@@ -44,4 +46,38 @@ class AddOrderNoteUseCase implements UseCase<OrderDetail, AddOrderNoteParams> {
   @override
   Future<Result<OrderDetail>> call(AddOrderNoteParams p) =>
       _repo.addNote(p.orderId, p.note, displayToCustomer: p.displayToCustomer);
+}
+
+class UpdateOrderAddressesParams {
+  const UpdateOrderAddressesParams(
+    this.orderId, {
+    required this.updatedAt,
+    required this.settings,
+    this.shipping,
+    this.billing,
+    this.recalculateShipping = false,
+  });
+  final int orderId;
+  final DateTime updatedAt;
+  final AddressSettings settings;
+  final AddressInput? shipping;
+  final AddressInput? billing;
+  final bool recalculateShipping;
+}
+
+class UpdateOrderAddressesUseCase
+    implements UseCase<void, UpdateOrderAddressesParams> {
+  UpdateOrderAddressesUseCase(this._repo);
+  final OrdersRepository _repo;
+
+  @override
+  Future<Result<void>> call(UpdateOrderAddressesParams p) =>
+      _repo.updateAddresses(
+        p.orderId,
+        updatedAt: p.updatedAt,
+        settings: p.settings,
+        shipping: p.shipping,
+        billing: p.billing,
+        recalculateShipping: p.recalculateShipping,
+      );
 }

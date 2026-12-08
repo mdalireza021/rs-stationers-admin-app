@@ -19,7 +19,9 @@ class OrderSummary {
   final int? customerId;
   final String customerName;
   final String? customerEmail;
-  final String phone;
+
+  /// Null when the store does not ask for one.
+  final String? phone;
   final String orderStatus;
   final String paymentStatus;
   final String shippingStatus;

@@ -5,7 +5,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -56,6 +56,9 @@ class _Picker implements FilePickerService {
   @override
   Future<PickedFile?> pick(FileRule rule) async =>
       PickedFile(name: 'a.png', bytes: Uint8List(8), mimeType: 'image/png');
+
+  @override
+  Future<PickedFiles> pickMany(FileRule rule) async => PickedFiles.none;
 }
 
 class _SlowPictures implements PicturesRepository {

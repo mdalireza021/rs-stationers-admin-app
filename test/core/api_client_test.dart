@@ -115,8 +115,7 @@ void main() {
     dio.httpClientAdapter = _Capture(
       (_) {},
       status: 403,
-      body:
-          '{"success":false,"message":"The customer\'s roles do not grant the `ManageOrders` permission."}',
+      body: '{"success":false,"message":"The customer\'s roles do not grant the `ManageOrders` permission."}',
     );
     await expectLater(dio.get('/admin/orders'), throwsA(isA<DioException>()));
     dio.httpClientAdapter = _Capture(

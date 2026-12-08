@@ -22,9 +22,9 @@ final getManufacturersUseCaseProvider = Provider(
 
 final manufacturersListProvider =
     FutureProvider.autoDispose<List<ManufacturerSummary>>(
-      (ref) async => (await ref.watch(getManufacturersUseCaseProvider)(
-        const NoParams(),
-      )).getOrThrow(),
+      (ref) async =>
+          (await ref.watch(getManufacturersUseCaseProvider)(const NoParams()))
+              .getOrThrow(),
     );
 
 final getManufacturerUseCaseProvider = Provider(

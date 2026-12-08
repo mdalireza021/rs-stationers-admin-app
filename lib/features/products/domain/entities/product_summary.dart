@@ -9,6 +9,8 @@ class ProductSummary {
     required this.stockQuantity,
     required this.hasCombinations,
     required this.updatedAt,
+    this.categoryIds = const [],
+    this.manufacturerIds = const [],
   });
 
   final int productId;
@@ -20,4 +22,6 @@ class ProductSummary {
   final int stockQuantity;
   final bool hasCombinations;
   final DateTime? updatedAt;
+  final List<int> categoryIds;
+  final List<int> manufacturerIds;
 }

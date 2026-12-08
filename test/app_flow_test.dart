@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -55,7 +55,8 @@ class _FakeReports implements ReportsRepository {
           'customOrderNumber': 'RS-000001',
           'customerId': 5,
           'customerName': 'Jane Doe',
-          'phone': '+8801700000000',
+          // The store may not ask for a phone.
+          'phone': null,
           'orderStatus': 'Pending',
           'paymentStatus': 'Pending',
           'shippingStatus': 'NotYetShipped',
@@ -112,7 +113,7 @@ void main() {
   });
 
   testWidgets(
-    'an administrator reaches the dashboard and the 20-area menu on a wide screen',
+    'an administrator reaches the dashboard and the 21-area menu on a wide screen',
     (t) async {
       t.view.physicalSize = const Size(1400, 1000);
       t.view.devicePixelRatio = 1;
@@ -126,7 +127,7 @@ void main() {
       expect(auth.saved, 'tok');
       expect(find.text("Today's orders"), findsOneWidget);
       expect(find.textContaining('RS-000001'), findsOneWidget);
-      expect(adminAreas, hasLength(20));
+      expect(adminAreas, hasLength(21));
       // The menu lists every area (some are below the fold of the side list).
       for (final a in adminAreas.take(8)) {
         expect(find.text(a.title), findsWidgets);
@@ -156,9 +157,9 @@ void main() {
     await _signIn(t, 'right');
     expect(find.text('Orders'), findsOneWidget);
 
-    ProviderScope.containerOf(
-      t.element(find.byType(AdminApp)),
-    ).read(deniedPermissionsProvider.notifier).deny('ManageOrders');
+    ProviderScope.containerOf(t.element(find.byType(AdminApp)))
+        .read(deniedPermissionsProvider.notifier)
+        .deny('ManageOrders');
     await t.pumpAndSettle();
 
     expect(find.text('Orders'), findsNothing);
@@ -176,9 +177,9 @@ void main() {
     await _signIn(t, 'right');
     expect(find.text('Orders'), findsOneWidget);
 
-    ProviderScope.containerOf(
-      t.element(find.byType(AdminApp)),
-    ).read(deniedPermissionsProvider.notifier).deny('ManageOrders');
+    ProviderScope.containerOf(t.element(find.byType(AdminApp)))
+        .read(deniedPermissionsProvider.notifier)
+        .deny('ManageOrders');
     await t.pumpAndSettle();
 
     expect(

@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rs_sta_admin_app/core/api/paged.dart';
@@ -39,6 +39,9 @@ class _Picker implements FilePickerService {
     if (next is Failure) throw next!;
     return next as PickedFile?;
   }
+
+  @override
+  Future<PickedFiles> pickMany(FileRule rule) async => PickedFiles.none;
 }
 
 class _Saver implements FileSaver {

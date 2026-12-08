@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rs_sta_admin_app/features/products/data/models/product_detail_model.dart';
 import 'package:rs_sta_admin_app/features/products/domain/entities/product_detail.dart';

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../error/failures.dart';
@@ -10,12 +10,11 @@ import '../feedback.dart';
 import '../tokens.dart';
 
 /// Uploads [file] and returns its public URL.
-typedef PictureUploader =
-    Future<Result<String>> Function(
-      PickedFile file,
-      ProgressListener onProgress,
-      Cancellation cancellation,
-    );
+typedef PictureUploader = Future<Result<String>> Function(
+  PickedFile file,
+  ProgressListener onProgress,
+  Cancellation cancellation,
+);
 
 /// A picture input: preview, choose from the device, upload progress with
 /// cancel, replace, remove, or paste a URL instead.

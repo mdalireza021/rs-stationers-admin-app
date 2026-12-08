@@ -19,7 +19,7 @@ final getSystemInfoUseCaseProvider = Provider(
 );
 
 final maintenanceDetailProvider = FutureProvider.autoDispose<SystemInfo>(
-  (ref) async => (await ref.watch(getSystemInfoUseCaseProvider)(
-    const NoParams(),
-  )).getOrThrow(),
+  (ref) async =>
+      (await ref.watch(getSystemInfoUseCaseProvider)(const NoParams()))
+          .getOrThrow(),
 );

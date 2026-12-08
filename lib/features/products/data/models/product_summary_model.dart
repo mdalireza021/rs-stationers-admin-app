@@ -12,6 +12,8 @@ class ProductSummaryModel extends ProductSummary {
     required super.stockQuantity,
     required super.hasCombinations,
     required super.updatedAt,
+    super.categoryIds,
+    super.manufacturerIds,
   });
 
   factory ProductSummaryModel.fromJson(Map<String, dynamic> j) =>
@@ -25,5 +27,13 @@ class ProductSummaryModel extends ProductSummary {
         stockQuantity: (j['stockQuantity'] as num).toInt(),
         hasCombinations: j['hasCombinations'] as bool? ?? false,
         updatedAt: parseDate(j['updatedAt']),
+        categoryIds: [
+          for (final e in j['categoryIds'] as List? ?? const [])
+            (e as num).toInt(),
+        ],
+        manufacturerIds: [
+          for (final e in j['manufacturerIds'] as List? ?? const [])
+            (e as num).toInt(),
+        ],
       );
 }

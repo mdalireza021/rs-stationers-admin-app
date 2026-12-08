@@ -18,7 +18,7 @@ final getStoreSettingsUseCaseProvider = Provider(
 );
 
 final settingsDetailProvider = FutureProvider.autoDispose<StoreSettings>(
-  (ref) async => (await ref.watch(getStoreSettingsUseCaseProvider)(
-    const NoParams(),
-  )).getOrThrow(),
+  (ref) async =>
+      (await ref.watch(getStoreSettingsUseCaseProvider)(const NoParams()))
+          .getOrThrow(),
 );
