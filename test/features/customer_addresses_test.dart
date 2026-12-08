@@ -4,7 +4,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rs_sta_admin_app/core/api/paged.dart';
 import 'package:rs_sta_admin_app/core/error/failures.dart';
+import 'package:rs_sta_admin_app/core/files/domain/exported_file.dart';
+import 'package:rs_sta_admin_app/core/files/domain/picked_file.dart';
+import 'package:rs_sta_admin_app/core/files/domain/transfer_control.dart';
 import 'package:rs_sta_admin_app/core/result.dart';
+import 'package:rs_sta_admin_app/features/directory/domain/entities/directory_import_result.dart';
 import 'package:rs_sta_admin_app/features/addresses/data/models/address_input_model.dart';
 import 'package:rs_sta_admin_app/features/addresses/domain/entities/address_input.dart';
 import 'package:rs_sta_admin_app/features/addresses/domain/entities/address_settings.dart';
@@ -177,6 +181,17 @@ class _Directory implements DirectoryRepository {
 
   @override
   Future<Result<Paged<DistrictSummary>>> getDistricts(ListParams params) =>
+      throw UnimplementedError();
+
+  @override
+  Future<Result<DirectoryImportResult>> importCsv(
+    PickedFile file, {
+    required bool dryRun,
+    ProgressListener? onProgress,
+  }) => throw UnimplementedError();
+
+  @override
+  Future<Result<ExportedFile>> exportCsv({ProgressListener? onProgress}) =>
       throw UnimplementedError();
 }
 

@@ -64,7 +64,8 @@ class ServiceUnavailableFailure extends Failure {
   ]);
 }
 
-/// A file refused on the device before upload (wrong type or too large).
+/// A file problem on the device: refused before upload (wrong type or too
+/// large), or a download that could not be saved.
 class FileRejectedFailure extends Failure {
   const FileRejectedFailure(super.message);
 }

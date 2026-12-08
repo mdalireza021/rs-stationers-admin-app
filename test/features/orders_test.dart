@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rs_sta_admin_app/core/api/paged.dart';
 import 'package:rs_sta_admin_app/core/error/failures.dart';
+import 'package:rs_sta_admin_app/core/files/domain/exported_file.dart';
+import 'package:rs_sta_admin_app/core/files/domain/transfer_control.dart';
 import 'package:rs_sta_admin_app/core/result.dart';
 import 'package:rs_sta_admin_app/features/addresses/domain/entities/address_input.dart';
 import 'package:rs_sta_admin_app/features/addresses/domain/entities/address_settings.dart';
@@ -60,6 +62,13 @@ class _FakeRepo implements OrdersRepository {
     AddressInput? shipping,
     AddressInput? billing,
     bool recalculateShipping = false,
+  }) => throw UnimplementedError();
+
+  @override
+  Future<Result<ExportedFile>> downloadInvoice(
+    int id,
+    String orderNumber, {
+    ProgressListener? onProgress,
   }) => throw UnimplementedError();
 }
 

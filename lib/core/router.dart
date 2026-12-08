@@ -14,9 +14,11 @@ import '../features/manufacturers/presentation/screens/manufacturer_form_screen.
 import '../features/mobile_devices/presentation/screens/mobile_device_detail_screen.dart';
 import '../features/orders/presentation/screens/order_address_edit_screen.dart';
 import '../features/orders/presentation/screens/order_detail_screen.dart';
+import '../features/directory/presentation/screens/directory_import_screen.dart';
 import '../features/directory/presentation/screens/district_form_screen.dart';
 import '../features/home_sliders/presentation/screens/slider_form_screen.dart';
 import '../features/products/presentation/screens/product_form_screen.dart';
+import '../features/shipping/presentation/screens/shipping_charges_screen.dart';
 import '../shell/areas.dart';
 import '../shell/home_shell.dart';
 
@@ -48,7 +50,8 @@ String? authRedirect(
   }
 }
 
-final _rootKey = GlobalKey<NavigatorState>(debugLabel: 'root');
+/// The app's top navigator; its context reaches the root ScaffoldMessenger.
+final rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
 
 int _intParam(GoRouterState state, String name) =>
     int.tryParse(state.pathParameters[name] ?? '') ?? 0;
@@ -60,7 +63,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   ref.onDispose(refresh.dispose);
 
   return GoRouter(
-    navigatorKey: _rootKey,
+    navigatorKey: rootNavigatorKey,
     initialLocation: '/splash',
     refreshListenable: refresh,
     redirect: (context, state) => authRedirect(
@@ -73,7 +76,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
       GoRoute(
         path: '/orders/:id',
-        parentNavigatorKey: _rootKey,
+        parentNavigatorKey: rootNavigatorKey,
         pageBuilder: (context, state) => MaterialPage(
           key: state.pageKey,
           child: OrderDetailScreen(
@@ -83,15 +86,23 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/orders/:id/addresses',
-        parentNavigatorKey: _rootKey,
+        parentNavigatorKey: rootNavigatorKey,
         pageBuilder: (context, state) => MaterialPage(
           key: state.pageKey,
           child: OrderAddressEditScreen(orderId: _intParam(state, 'id')),
         ),
       ),
       GoRoute(
+        path: '/shipping/:id',
+        parentNavigatorKey: rootNavigatorKey,
+        pageBuilder: (context, state) => MaterialPage(
+          key: state.pageKey,
+          child: ShippingChargesScreen(methodId: _intParam(state, 'id')),
+        ),
+      ),
+      GoRoute(
         path: '/customers/:id',
-        parentNavigatorKey: _rootKey,
+        parentNavigatorKey: rootNavigatorKey,
         pageBuilder: (context, state) => MaterialPage(
           key: state.pageKey,
           child: CustomerDetailScreen(customerId: _intParam(state, 'id')),
@@ -99,7 +110,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/customers/:id/addresses/new',
-        parentNavigatorKey: _rootKey,
+        parentNavigatorKey: rootNavigatorKey,
         pageBuilder: (context, state) => MaterialPage(
           key: state.pageKey,
           child: CustomerAddressFormScreen(customerId: _intParam(state, 'id')),
@@ -107,7 +118,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/customers/:id/addresses/:addressId',
-        parentNavigatorKey: _rootKey,
+        parentNavigatorKey: rootNavigatorKey,
         pageBuilder: (context, state) => MaterialPage(
           key: state.pageKey,
           child: CustomerAddressFormScreen(
@@ -118,7 +129,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/mobile-devices/:id',
-        parentNavigatorKey: _rootKey,
+        parentNavigatorKey: rootNavigatorKey,
         pageBuilder: (context, state) => MaterialPage(
           key: state.pageKey,
           child: MobileDeviceDetailScreen(
@@ -128,7 +139,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/manufacturers/new',
-        parentNavigatorKey: _rootKey,
+        parentNavigatorKey: rootNavigatorKey,
         pageBuilder: (context, state) => MaterialPage(
           key: state.pageKey,
           child: const ManufacturerFormScreen(),
@@ -136,7 +147,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/manufacturers/:id',
-        parentNavigatorKey: _rootKey,
+        parentNavigatorKey: rootNavigatorKey,
         pageBuilder: (context, state) => MaterialPage(
           key: state.pageKey,
           child: ManufacturerFormScreen(
@@ -146,13 +157,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/categories/new',
-        parentNavigatorKey: _rootKey,
+        parentNavigatorKey: rootNavigatorKey,
         pageBuilder: (context, state) =>
             MaterialPage(key: state.pageKey, child: const CategoryFormScreen()),
       ),
       GoRoute(
         path: '/categories/:id',
-        parentNavigatorKey: _rootKey,
+        parentNavigatorKey: rootNavigatorKey,
         pageBuilder: (context, state) => MaterialPage(
           key: state.pageKey,
           child: CategoryFormScreen(
@@ -162,13 +173,21 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/directory/new',
-        parentNavigatorKey: _rootKey,
+        parentNavigatorKey: rootNavigatorKey,
         pageBuilder: (context, state) =>
             MaterialPage(key: state.pageKey, child: const DistrictFormScreen()),
       ),
       GoRoute(
+        path: '/directory/import',
+        parentNavigatorKey: rootNavigatorKey,
+        pageBuilder: (context, state) => MaterialPage(
+          key: state.pageKey,
+          child: const DirectoryImportScreen(),
+        ),
+      ),
+      GoRoute(
         path: '/directory/:id',
-        parentNavigatorKey: _rootKey,
+        parentNavigatorKey: rootNavigatorKey,
         pageBuilder: (context, state) => MaterialPage(
           key: state.pageKey,
           child: DistrictFormScreen(districtId: _intParam(state, 'id')),
@@ -176,13 +195,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/sliders/new',
-        parentNavigatorKey: _rootKey,
+        parentNavigatorKey: rootNavigatorKey,
         pageBuilder: (context, state) =>
             MaterialPage(key: state.pageKey, child: const SliderFormScreen()),
       ),
       GoRoute(
         path: '/sliders/:id',
-        parentNavigatorKey: _rootKey,
+        parentNavigatorKey: rootNavigatorKey,
         pageBuilder: (context, state) => MaterialPage(
           key: state.pageKey,
           child: SliderFormScreen(sliderId: _intParam(state, 'id')),
@@ -190,13 +209,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/products/new',
-        parentNavigatorKey: _rootKey,
+        parentNavigatorKey: rootNavigatorKey,
         pageBuilder: (context, state) =>
             MaterialPage(key: state.pageKey, child: const ProductFormScreen()),
       ),
       GoRoute(
         path: '/products/:id',
-        parentNavigatorKey: _rootKey,
+        parentNavigatorKey: rootNavigatorKey,
         pageBuilder: (context, state) => MaterialPage(
           key: state.pageKey,
           child: ProductFormScreen(

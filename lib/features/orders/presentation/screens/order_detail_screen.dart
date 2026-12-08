@@ -3,8 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/error/failures.dart';
+import '../../../../core/files/files_providers.dart';
+import '../../../../core/notifications/notifications_providers.dart';
 import '../../../../core/format.dart';
 import '../../../../core/result.dart';
+import '../../../../core/ui/files/open_kept_file.dart';
 import '../../../../core/ui/forms/forms.dart';
 import '../../../../core/ui/page_title.dart';
 import '../../../../core/ui/tokens.dart';
@@ -23,6 +26,8 @@ class OrderDetailScreen extends ConsumerStatefulWidget {
 
 class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
   bool _busy = false;
+  bool _invoiceBusy = false;
+  double? _invoiceProgress;
 
   /// Runs a change and reloads the order. A 409 means the order moved on
   /// (shipped elsewhere, edited by someone else), so show why and reload it.
@@ -69,6 +74,60 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
     );
   }
 
+  /// Downloads the invoice, then posts a notification that opens it. When
+  /// notifications are not allowed, a toast offers to open it instead.
+  Future<void> _downloadInvoice(OrderDetail order) async {
+    // Read everything up front: the download may finish after the user has
+    // left this screen, and the notification should still appear.
+    final notifier = ref.read(localNotifierProvider);
+    final opener = ref.read(fileOpenerProvider);
+    final download = ref.read(downloadInvoiceUseCaseProvider);
+    setState(() {
+      _invoiceBusy = true;
+      _invoiceProgress = null;
+    });
+    final allowed = await notifier.ensurePermission().catchError((_) => false);
+    final r = await download(
+      DownloadInvoiceParams(
+        widget.orderId,
+        order.customOrderNumber,
+        onProgress: (p) {
+          if (mounted) setState(() => _invoiceProgress = p);
+        },
+      ),
+    );
+    if (mounted) setState(() => _invoiceBusy = false);
+    switch (r) {
+      case Err(:final failure):
+        if (mounted) AppToast.failure(context, failure);
+      case Ok(:final value):
+        var notified = false;
+        if (allowed) {
+          try {
+            await notifier.showFileReady(
+              id: widget.orderId,
+              title: 'Invoice ready',
+              body: '${value.name} · Tap to open',
+              payload: value.path,
+            );
+            notified = true;
+          } catch (_) {}
+        }
+        if (!notified && mounted) {
+          AppToast.success(
+            context,
+            'Invoice downloaded.',
+            action: SnackBarAction(
+              label: 'Open',
+              onPressed: () {
+                if (mounted) openKeptFile(context, opener, value.path);
+              },
+            ),
+          );
+        }
+    }
+  }
+
   Future<void> _addNote() => showDialog<void>(
     context: context,
     builder: (_) => _NoteDialog(orderId: widget.orderId),
@@ -96,6 +155,21 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                   : () => context.push('/orders/${widget.orderId}/addresses'),
               icon: const Icon(Icons.edit_location_alt_outlined),
             ),
+          IconButton(
+            tooltip: 'Download invoice',
+            onPressed: detail.hasValue && !_invoiceBusy
+                ? () => _downloadInvoice(detail.requireValue)
+                : null,
+            icon: _invoiceBusy
+                ? SizedBox.square(
+                    dimension: 18,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      value: _invoiceProgress,
+                    ),
+                  )
+                : const Icon(Icons.picture_as_pdf_outlined),
+          ),
           IconButton(
             tooltip: 'Add note',
             onPressed: detail.hasValue && !_busy ? _addNote : null,
@@ -149,14 +223,10 @@ class _Body extends StatelessWidget {
           spacing: Gap.sm,
           runSpacing: Gap.sm,
           children: [
-            StatusBadge(o.orderStatus, tone: orderStatusTone(o.orderStatus)),
+            StatusBadge(o.step.label, tone: o.step.tone),
             StatusBadge(
               o.paymentStatus == 'Pending' ? 'Unpaid' : o.paymentStatus,
               tone: orderStatusTone(o.paymentStatus),
-            ),
-            StatusBadge(
-              o.shippingStatus,
-              tone: orderStatusTone(o.shippingStatus),
             ),
           ],
         ),
@@ -185,6 +255,7 @@ class _Body extends StatelessWidget {
             ],
           ),
         ],
+        _StepTrack(order: o),
         _Section('Items', [
           for (final i in o.items)
             ListTile(
@@ -256,6 +327,72 @@ class _Body extends StatelessWidget {
     if (a.email != null) Text(a.email!),
     for (final l in a.lines) Text(l),
   ];
+}
+
+/// The order's progress through the flow, with the date each step was reached.
+class _StepTrack extends StatelessWidget {
+  const _StepTrack({required this.order});
+  final OrderDetail order;
+
+  @override
+  Widget build(BuildContext context) {
+    final o = order;
+    final t = Theme.of(context);
+    final current = o.step;
+    if (current == OrderStep.cancelled) {
+      return _Section('Progress', [
+        Row(
+          children: [
+            Icon(Icons.cancel_outlined, size: 20, color: t.colorScheme.error),
+            const SizedBox(width: Gap.sm),
+            Expanded(
+              child: Text(
+                o.cancelledAt == null
+                    ? 'Cancelled'
+                    : 'Cancelled ${formatDhakaDateTime(o.cancelledAt)}',
+              ),
+            ),
+          ],
+        ),
+      ]);
+    }
+    final at = OrderStep.flow.indexOf(current);
+    return _Section('Progress', [
+      for (final (i, s) in OrderStep.flow.indexed)
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Row(
+            children: [
+              Icon(
+                i <= at ? Icons.check_circle : Icons.radio_button_unchecked,
+                size: 20,
+                color: i <= at
+                    ? t.colorScheme.primary
+                    : t.colorScheme.outlineVariant,
+              ),
+              const SizedBox(width: Gap.sm),
+              Expanded(
+                child: Text(
+                  s.label,
+                  style: i == at
+                      ? t.textTheme.titleSmall
+                      : i > at
+                      ? t.textTheme.bodyMedium?.copyWith(
+                          color: t.colorScheme.onSurfaceVariant,
+                        )
+                      : null,
+                ),
+              ),
+              if (i <= at && o.reachedAt(s) != null)
+                Text(
+                  formatDhakaDateTime(o.reachedAt(s)),
+                  style: t.textTheme.bodySmall,
+                ),
+            ],
+          ),
+        ),
+    ]);
+  }
 }
 
 class _Section extends StatelessWidget {

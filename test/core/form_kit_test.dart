@@ -53,6 +53,10 @@ void main() {
     test('decimal, url, email and compose', () {
       expect(Validators.decimal(min: 0)('-1'), 'Not below 0');
       expect(Validators.decimal()('abc'), 'Enter a number');
+      final money = Validators.decimal(min: 0, max: 100, maxDecimals: 2);
+      expect(money('99.99'), isNull);
+      expect(money('100.5'), 'Not above 100');
+      expect(money('1.234'), 'At most 2 decimal places');
       expect(Validators.url(httpsOnly: true)('http://a.com'), isNotNull);
       expect(Validators.url()('https://a.com/x'), isNull);
       expect(Validators.email()('a@b.co'), isNull);

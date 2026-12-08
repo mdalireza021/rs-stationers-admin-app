@@ -3,6 +3,9 @@ import 'package:dio/dio.dart';
 import '../../../../core/api/api_client.dart';
 import '../../../../core/api/endpoints.dart';
 import '../../../../core/api/paged.dart';
+import '../../../../core/api/transfer.dart';
+import '../../../../core/files/domain/exported_file.dart';
+import '../../../../core/files/domain/transfer_control.dart';
 import '../models/order_detail_model.dart';
 import '../models/order_summary_model.dart';
 import '../../domain/entities/order_detail.dart';
@@ -49,4 +52,24 @@ class OrdersRemoteDataSource {
   /// addresses that changed.
   Future<void> updateAddresses(int id, Map<String, dynamic> body) =>
       _dio.put(Endpoints.orderAddresses(id), data: body);
+
+  /// The order's PDF invoice, built by the server from the order as it is now.
+  Future<ExportedFile> downloadInvoice(
+    int id,
+    String orderNumber, {
+    ProgressListener? onProgress,
+  }) async {
+    final c = dioTransferControls(null, onProgress);
+    final f = await _dio.downloadBytes(
+      Endpoints.orderInvoice(id),
+      fallbackName: 'invoice-$orderNumber.pdf',
+      onReceiveProgress: c.progress,
+      cancelToken: c.token,
+    );
+    return ExportedFile(
+      bytes: f.bytes,
+      name: f.filename,
+      mimeType: 'application/pdf',
+    );
+  }
 }

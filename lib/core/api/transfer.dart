@@ -31,6 +31,7 @@ extension DioTransfer on Dio {
     required String contentType,
     String field = 'file',
     String method = 'POST',
+    Map<String, dynamic>? query,
     TransferProgress? onSendProgress,
     CancelToken? cancelToken,
   }) {
@@ -44,6 +45,7 @@ extension DioTransfer on Dio {
     return request<dynamic>(
       path,
       data: form,
+      queryParameters: query,
       options: Options(method: method),
       onSendProgress: onSendProgress,
       cancelToken: cancelToken,

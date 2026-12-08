@@ -106,13 +106,17 @@ class MoneyField extends StatelessWidget {
     this.helper,
     this.serverError,
     this.min = 0,
+    this.max,
+    this.maxDecimals,
+    this.enabled = true,
     this.onChanged,
   });
   final TextEditingController controller;
   final String label;
-  final bool required;
+  final bool required, enabled;
   final String? helper, serverError;
-  final double? min;
+  final double? min, max;
+  final int? maxDecimals;
   final ValueChanged<String>? onChanged;
 
   @override
@@ -120,6 +124,7 @@ class MoneyField extends StatelessWidget {
     controller: controller,
     label: label,
     required: required,
+    enabled: enabled,
     helper: helper,
     serverError: serverError,
     numeric: true,
@@ -127,7 +132,7 @@ class MoneyField extends StatelessWidget {
     onChanged: onChanged,
     keyboardType: const TextInputType.numberWithOptions(decimal: true),
     inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.\-]'))],
-    validator: Validators.decimal(min: min),
+    validator: Validators.decimal(min: min, max: max, maxDecimals: maxDecimals),
   );
 }
 

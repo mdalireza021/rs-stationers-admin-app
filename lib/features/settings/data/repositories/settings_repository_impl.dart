@@ -11,4 +11,8 @@ class SettingsRepositoryImpl implements SettingsRepository {
   @override
   Future<Result<StoreSettings>> getSettings() =>
       guard(() => _remote.getSettings());
+
+  @override
+  Future<Result<StoreSettings>> saveSettings(StoreSettings settings) =>
+      guard(() => _remote.putSettings(settings));
 }

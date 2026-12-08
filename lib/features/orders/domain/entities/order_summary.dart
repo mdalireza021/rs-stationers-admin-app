@@ -1,3 +1,7 @@
+import 'order_step.dart';
+
+export 'order_step.dart';
+
 class OrderSummary {
   const OrderSummary({
     required this.orderId,
@@ -28,4 +32,6 @@ class OrderSummary {
   final int itemCount;
   final double orderTotal;
   final DateTime? createdAt;
+
+  OrderStep get step => orderStepOf(orderStatus, shippingStatus);
 }

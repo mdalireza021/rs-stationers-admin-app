@@ -50,8 +50,8 @@ class StoreSwitches {
   final bool wishlistEnabled;
   final bool storeClosed;
 
-  /// Not edited here. The server replaces the whole group, so it is sent back
-  /// as it was read.
+  /// Shown on every product page. Null hides it; the server refuses an empty
+  /// string.
   final String? returnPolicy;
 }
 

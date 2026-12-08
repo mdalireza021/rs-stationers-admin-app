@@ -1,3 +1,6 @@
+import '../../../../core/error/failures.dart';
+import '../../../../core/files/domain/file_services.dart';
+import '../../../../core/files/domain/transfer_control.dart';
 import '../../../../core/result.dart';
 import '../../../addresses/domain/entities/address_input.dart';
 import '../../../addresses/domain/entities/address_settings.dart';
@@ -80,4 +83,52 @@ class UpdateOrderAddressesUseCase
         billing: p.billing,
         recalculateShipping: p.recalculateShipping,
       );
+}
+
+class DownloadInvoiceParams {
+  const DownloadInvoiceParams(
+    this.orderId,
+    this.orderNumber, {
+    this.onProgress,
+  });
+  final int orderId;
+  final String orderNumber;
+  final ProgressListener? onProgress;
+}
+
+/// A saved invoice: where it is on the device and its file name.
+class SavedInvoice {
+  const SavedInvoice({required this.path, required this.name});
+  final String path;
+  final String name;
+}
+
+/// Downloads the order's invoice and keeps it in app storage.
+class DownloadInvoiceUseCase
+    implements UseCase<SavedInvoice, DownloadInvoiceParams> {
+  DownloadInvoiceUseCase(this._repo, this._store);
+  final OrdersRepository _repo;
+  final DownloadStore _store;
+
+  @override
+  Future<Result<SavedInvoice>> call(DownloadInvoiceParams p) async {
+    final r = await _repo.downloadInvoice(
+      p.orderId,
+      p.orderNumber,
+      onProgress: p.onProgress,
+    );
+    switch (r) {
+      case Err(:final failure):
+        return Err(failure);
+      case Ok(:final value):
+        try {
+          final path = await _store.save(value.bytes, value.name);
+          return Ok(SavedInvoice(path: path, name: value.name));
+        } catch (_) {
+          return const Err(
+            FileRejectedFailure('Could not save the invoice on this device.'),
+          );
+        }
+    }
+  }
 }

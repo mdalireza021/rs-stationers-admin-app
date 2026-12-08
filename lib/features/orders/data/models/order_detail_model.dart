@@ -78,6 +78,11 @@ OrderDetail orderDetailFromJson(Map<String, dynamic> j) => OrderDetail(
       ),
   ],
   createdAt: parseDate(j['createdAt']),
+  confirmedAt: parseDate(j['confirmedAt']),
+  processingAt: parseDate(j['processingAt']),
+  shippedAt: parseDate(j['shippedAt']),
+  deliveredAt: parseDate(j['deliveredAt']),
+  cancelledAt: parseDate(j['cancelledAt']),
   updatedAt: parseDate(j['updatedAt']),
   editable: (j['editable'] as bool?) ?? false,
 );

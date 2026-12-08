@@ -36,3 +36,26 @@ abstract interface class FileSaver {
   /// Deletes any temporary copy left behind.
   Future<void> clear();
 }
+
+/// What happened when a kept file was handed to the system viewer.
+enum OpenOutcome { opened, missing, noApp, failed }
+
+/// Opens a file on the device with the app the user picked for its type.
+abstract interface class FileOpener {
+  Future<OpenOutcome> open(String path);
+}
+
+/// Keeps downloaded files in the app's private storage so a notification can
+/// open them later. They hold customer details, so they are deleted on
+/// sign-out and after a day.
+abstract interface class DownloadStore {
+  /// Writes [bytes] as [name] (made safe for the file system) and returns the
+  /// absolute path. An existing file of that name is replaced.
+  Future<String> save(Uint8List bytes, String name);
+
+  /// Deletes files older than [maxAge].
+  Future<void> prune({Duration maxAge = const Duration(days: 1)});
+
+  /// Deletes every kept file.
+  Future<void> clear();
+}

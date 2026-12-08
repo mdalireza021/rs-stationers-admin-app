@@ -40,6 +40,13 @@ class FileRule {
     image: true,
   );
 
+  /// The directory import: a CSV of districts and areas up to 1 MB.
+  static const directoryCsv = FileRule(
+    label: 'CSV',
+    extensions: ['csv'],
+    maxBytes: 1024 * 1024,
+  );
+
   /// A Firebase service-account key: one JSON file up to 32 KB.
   static const serviceAccountJson = FileRule(
     label: 'JSON',

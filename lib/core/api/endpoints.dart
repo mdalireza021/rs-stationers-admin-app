@@ -27,6 +27,7 @@ abstract final class Endpoints {
   static String orderAction(int id, String action) => '${order(id)}/$action';
   static String orderNotes(int id) => '${order(id)}/notes';
   static String orderAddresses(int id) => '${order(id)}/addresses';
+  static String orderInvoice(int id) => '${order(id)}/invoice';
   static const ordersExport = '$orders/export';
 
   // Customers and sales
@@ -60,11 +61,21 @@ abstract final class Endpoints {
   static const storefrontSettings = '$settings/storefront';
   static const addressSettings = '$settings/address';
   static const shippingMethods = '/admin/shipping/methods';
+  static String shippingMethod(int id) => '$shippingMethods/$id';
+  static const shippingRates = '/admin/shipping/rates';
+  static String shippingRate(int id) => '$shippingRates/$id';
+
+  /// One charge for many districts (creates or replaces).
+  static const shippingDistrictRates = '$shippingRates/districts';
   static const districts = '/admin/directory/districts';
   static String district(int districtId) => '$districts/$districtId';
   static String districtCities(int districtId) =>
       '$districts/$districtId/cities';
   static String city(int cityId) => '/admin/directory/cities/$cityId';
+
+  /// CSV of districts and their areas: POST a file to add places, GET to download every one.
+  static const directoryImport = '/admin/directory/import';
+  static const directoryExport = '/admin/directory/export';
 
   // System
   static const activityLog = '/admin/activity-log';

@@ -1,6 +1,10 @@
 import '../../../../core/result.dart';
 import '../../../../core/api/paged.dart';
+import '../../../../core/files/domain/exported_file.dart';
+import '../../../../core/files/domain/picked_file.dart';
+import '../../../../core/files/domain/transfer_control.dart';
 import '../entities/city.dart';
+import '../entities/directory_import_result.dart';
 import '../entities/district_detail.dart';
 import '../entities/district_summary.dart';
 import '../entities/place_input.dart';
@@ -37,4 +41,15 @@ abstract class DirectoryRepository {
 
   /// Only an unpublished, unused city can be deleted.
   Future<Result<void>> deleteCity(int cityId);
+
+  /// Adds the districts and areas of a `District,Area` CSV. Existing places
+  /// are skipped; with [dryRun] nothing is saved.
+  Future<Result<DirectoryImportResult>> importCsv(
+    PickedFile file, {
+    required bool dryRun,
+    ProgressListener? onProgress,
+  });
+
+  /// Every district and area as a `District,Area` CSV.
+  Future<Result<ExportedFile>> exportCsv({ProgressListener? onProgress});
 }

@@ -1,4 +1,7 @@
 import '../../../addresses/domain/entities/address_input.dart';
+import 'order_step.dart';
+
+export 'order_step.dart';
 
 class OrderAddress {
   const OrderAddress({
@@ -94,6 +97,7 @@ class OrderDiscount {
 
 /// A state change an administrator can make to an order (`POST /admin/orders/{id}/<path>`).
 enum OrderAction {
+  confirm('confirm', 'Confirm order'),
   process('process', 'Start processing'),
   ship('ship', 'Mark shipped'),
   deliver('deliver', 'Mark delivered'),
@@ -132,6 +136,11 @@ class OrderDetail {
     required this.customerNote,
     required this.notes,
     required this.createdAt,
+    this.confirmedAt,
+    this.processingAt,
+    this.shippedAt,
+    this.deliveredAt,
+    this.cancelledAt,
     required this.updatedAt,
     required this.editable,
   });
@@ -159,22 +168,58 @@ class OrderDetail {
   final List<OrderNote> notes;
   final DateTime? createdAt;
 
+  /// When the order reached each step; null if never recorded.
+  final DateTime? confirmedAt;
+  final DateTime? processingAt;
+  final DateTime? shippedAt;
+  final DateTime? deliveredAt;
+  final DateTime? cancelledAt;
+
   /// Send back with an edit; the server refuses the edit (409) if the order changed since.
   final DateTime? updatedAt;
   final bool editable;
 
-  /// Actions worth offering. A hint only: the server has the final say (409).
+  OrderStep get step => orderStepOf(orderStatus, shippingStatus);
+
+  bool get isPaid => paymentStatus == 'Paid';
+
+  /// When the order reached [s], if it has.
+  DateTime? reachedAt(OrderStep s) => switch (s) {
+    OrderStep.placed => createdAt,
+    OrderStep.confirmed => confirmedAt,
+    OrderStep.processing => processingAt,
+    OrderStep.delivering => shippedAt,
+    OrderStep.delivered => deliveredAt,
+    OrderStep.cancelled => cancelledAt,
+  };
+
+  /// Actions worth offering. Steps cannot be skipped, and a paid order cannot
+  /// be cancelled or returned. A hint only: the server has the final say (409).
   List<OrderAction> get availableActions {
-    final open = orderStatus == 'Pending' || orderStatus == 'Processing';
-    if (!open) return const [];
-    final shipped = shippingStatus == 'Shipped';
+    if (orderStatus == 'Complete') return const [];
+    final unpaid = paymentStatus == 'Pending';
+    final canCancel = !isPaid;
     return [
-      if (orderStatus == 'Pending') OrderAction.process,
-      if (shippingStatus == 'NotYetShipped') OrderAction.ship,
-      if (shipped) OrderAction.deliver,
-      if (paymentStatus == 'Pending') OrderAction.markPaid,
-      if (shipped) OrderAction.returned,
-      if (editable) OrderAction.cancel,
+      ...switch (step) {
+        OrderStep.placed => [
+          OrderAction.confirm,
+          if (canCancel) OrderAction.cancel,
+        ],
+        OrderStep.confirmed => [
+          OrderAction.process,
+          if (canCancel) OrderAction.cancel,
+        ],
+        OrderStep.processing => [
+          OrderAction.ship,
+          if (canCancel) OrderAction.cancel,
+        ],
+        OrderStep.delivering => [
+          OrderAction.deliver,
+          if (canCancel) OrderAction.returned,
+        ],
+        OrderStep.delivered || OrderStep.cancelled => const <OrderAction>[],
+      },
+      if (unpaid && step != OrderStep.cancelled) OrderAction.markPaid,
     ];
   }
 }

@@ -1,5 +1,7 @@
 import '../../../../core/result.dart';
 import '../../../../core/api/paged.dart';
+import '../../../../core/files/domain/exported_file.dart';
+import '../../../../core/files/domain/transfer_control.dart';
 import '../../../addresses/domain/entities/address_input.dart';
 import '../../../addresses/domain/entities/address_settings.dart';
 import '../entities/order_detail.dart';
@@ -24,5 +26,13 @@ abstract class OrdersRepository {
     AddressInput? shipping,
     AddressInput? billing,
     bool recalculateShipping = false,
+  });
+
+  /// The order's PDF invoice; [orderNumber] names the file if the server
+  /// does not.
+  Future<Result<ExportedFile>> downloadInvoice(
+    int id,
+    String orderNumber, {
+    ProgressListener? onProgress,
   });
 }

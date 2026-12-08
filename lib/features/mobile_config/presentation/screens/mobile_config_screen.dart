@@ -30,6 +30,7 @@ class MobileConfigScreen extends ConsumerWidget {
 // The same rules as the server, which has the last word.
 final _version = RegExp(r'^\d{1,4}(\.\d{1,4}){0,3}$');
 final _countryCode = RegExp(r'^(|\+\d{1,4}|[A-Z]{2})$');
+const _returnPolicyMax = 200;
 
 String? _validateVersion(String? v) =>
     _version.hasMatch((v ?? '').trim()) ? null : 'Use a version like 5.0.0';
@@ -69,6 +70,7 @@ class _ConfigFormState extends ConsumerState<_ConfigForm>
     'appStoreUrl',
     'logoUrl',
     'countryCode',
+    'returnPolicy',
   ];
 
   /// What the server holds, to tell which risky switches are being turned on.
@@ -97,6 +99,7 @@ class _ConfigFormState extends ConsumerState<_ConfigForm>
   late final _appStore = TextEditingController(text: _app.appStoreUrl);
   late final _logo = TextEditingController(text: _app.logoUrl);
   late final _country = TextEditingController(text: _app.countryCode);
+  late final _returnPolicy = TextEditingController(text: _store?.returnPolicy);
 
   @override
   void dispose() {
@@ -108,6 +111,7 @@ class _ConfigFormState extends ConsumerState<_ConfigForm>
       _appStore,
       _logo,
       _country,
+      _returnPolicy,
     ]) {
       c.dispose();
     }
@@ -140,9 +144,15 @@ class _ConfigFormState extends ConsumerState<_ConfigForm>
             shoppingCartEnabled: _cart,
             wishlistEnabled: _wishlist,
             storeClosed: _closed,
-            returnPolicy: _store.returnPolicy,
+            returnPolicy: _returnPolicyText,
           ),
   );
+
+  /// Trimmed like the server does; empty is null, which hides the policy.
+  String? get _returnPolicyText {
+    final t = _returnPolicy.text.trim();
+    return t.isEmpty ? null : t;
+  }
 
   /// Changes that can lock customers out, in words.
   List<String> _warnings(MobileConfig next) {
@@ -168,7 +178,8 @@ class _ConfigFormState extends ConsumerState<_ConfigForm>
     final before = _saved.store!;
     return next.shoppingCartEnabled != before.shoppingCartEnabled ||
         next.wishlistEnabled != before.wishlistEnabled ||
-        next.storeClosed != before.storeClosed;
+        next.storeClosed != before.storeClosed ||
+        next.returnPolicy != before.returnPolicy;
   }
 
   Future<void> _save() async {
@@ -199,6 +210,9 @@ class _ConfigFormState extends ConsumerState<_ConfigForm>
       onSuccess: (_) => setState(() {
         _saved = next;
         _country.text = next.app.countryCode ?? '';
+        if (next.store != null) {
+          _returnPolicy.text = next.store!.returnPolicy ?? '';
+        }
       }),
     );
   }
@@ -360,6 +374,19 @@ class _ConfigFormState extends ConsumerState<_ConfigForm>
                       _closed,
                       (v) => _closed = v,
                       'Browsing works, ordering does not',
+                    ),
+                    AppTextField(
+                      controller: _returnPolicy,
+                      label: 'Return policy',
+                      enabled: !saving,
+                      maxLength: _returnPolicyMax,
+                      helper: 'Shown on every product page. Empty hides it',
+                      validator: (v) =>
+                          (v ?? '').trim().length <= _returnPolicyMax
+                          ? null
+                          : 'At most $_returnPolicyMax characters',
+                      serverError: fieldError('returnPolicy'),
+                      onChanged: (_) => clearFieldError('returnPolicy'),
                     ),
                   ],
                 ),

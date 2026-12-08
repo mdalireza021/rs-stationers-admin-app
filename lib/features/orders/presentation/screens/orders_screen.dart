@@ -30,7 +30,8 @@ class OrdersScreen extends ConsumerWidget {
           key: 'orderStatus',
           label: 'Status',
           options: {
-            'Pending': 'Pending',
+            'Pending': 'Order Placed',
+            'Confirmed': 'Confirmed',
             'Processing': 'Processing',
             'Complete': 'Complete',
             'Cancelled': 'Cancelled',
@@ -46,7 +47,7 @@ class OrdersScreen extends ConsumerWidget {
           label: 'Shipping',
           options: {
             'NotYetShipped': 'Not shipped',
-            'Shipped': 'Shipped',
+            'Shipped': 'Delivering',
             'Delivered': 'Delivered',
           },
         ),
@@ -83,8 +84,7 @@ class OrdersScreen extends ConsumerWidget {
         ),
         TableColumnSpec<OrderSummary>(
           'Status',
-          (_, o) =>
-              StatusBadge(o.orderStatus, tone: orderStatusTone(o.orderStatus)),
+          (_, o) => StatusBadge(o.step.label, tone: o.step.tone),
           flex: 2,
         ),
         TableColumnSpec<OrderSummary>(
@@ -107,10 +107,7 @@ class OrdersScreen extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.end,
           spacing: 4,
           children: [
-            StatusBadge(
-              item.orderStatus,
-              tone: orderStatusTone(item.orderStatus),
-            ),
+            StatusBadge(item.step.label, tone: item.step.tone),
             StatusBadge(
               item.paymentStatus == 'Pending' ? 'Unpaid' : item.paymentStatus,
               tone: orderStatusTone(item.paymentStatus),

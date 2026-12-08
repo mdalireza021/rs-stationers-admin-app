@@ -191,6 +191,46 @@ void main() {
     expect(repo.saved.last.store, isNull);
   });
 
+  testWidgets('saves the return policy and keeps the switches', (t) async {
+    final repo = _Repo();
+    await _pump(t, repo);
+    expect(find.text('7-day easy return'), findsOneWidget);
+
+    await t.enterText(_field('Return policy'), '  14-day returns  ');
+    await _save(t);
+
+    final store = repo.saved.single.store!;
+    expect(store.returnPolicy, '14-day returns');
+    expect(store.shoppingCartEnabled, isTrue);
+    expect(store.wishlistEnabled, isTrue);
+    expect(store.storeClosed, isFalse);
+  });
+
+  testWidgets('a cleared return policy is sent as null', (t) async {
+    final repo = _Repo();
+    await _pump(t, repo);
+
+    await t.enterText(_field('Return policy'), '   ');
+    await _save(t);
+
+    final store = repo.saved.single.store!;
+    expect(store.returnPolicy, isNull);
+    expect(storeSwitchesToJson(store), containsPair('returnPolicy', null));
+  });
+
+  testWidgets('refuses a return policy over 200 characters', (t) async {
+    final repo = _Repo();
+    await _pump(t, repo);
+
+    // maxLength stops typing past 200, so set the text directly.
+    final field = t.widget<TextFormField>(_field('Return policy'));
+    field.controller!.text = 'x' * 201;
+    await _save(t);
+
+    expect(repo.saved, isEmpty);
+    expect(find.text('At most 200 characters'), findsOneWidget);
+  });
+
   testWidgets("shows the server's reasons when a save fails", (t) async {
     final repo = _Repo()
       ..saveResult = const Err(

@@ -1,6 +1,8 @@
 import '../../../../core/api/guard.dart';
 import '../../../../core/result.dart';
 import '../../../../core/api/paged.dart';
+import '../../../../core/files/domain/exported_file.dart';
+import '../../../../core/files/domain/transfer_control.dart';
 import '../../../addresses/data/models/address_input_model.dart';
 import '../../../addresses/domain/entities/address_input.dart';
 import '../../../addresses/domain/entities/address_settings.dart';
@@ -57,5 +59,14 @@ class OrdersRepositoryImpl implements OrdersRepository {
         ),
       if (recalculateShipping) 'recalculateShipping': true,
     }),
+  );
+
+  @override
+  Future<Result<ExportedFile>> downloadInvoice(
+    int id,
+    String orderNumber, {
+    ProgressListener? onProgress,
+  }) => guard(
+    () => _remote.downloadInvoice(id, orderNumber, onProgress: onProgress),
   );
 }

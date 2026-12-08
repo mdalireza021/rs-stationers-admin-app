@@ -6,7 +6,7 @@ import '../../data/datasources/settings_remote_data_source.dart';
 import '../../data/repositories/settings_repository_impl.dart';
 import '../../domain/entities/store_settings.dart';
 import '../../domain/repositories/settings_repository.dart';
-import '../../domain/usecases/get_store_settings.dart';
+import '../../domain/usecases/store_settings_use_cases.dart';
 
 final settingsRepositoryProvider = Provider<SettingsRepository>(
   (ref) =>
@@ -15,6 +15,10 @@ final settingsRepositoryProvider = Provider<SettingsRepository>(
 
 final getStoreSettingsUseCaseProvider = Provider(
   (ref) => GetStoreSettingsUseCase(ref.watch(settingsRepositoryProvider)),
+);
+
+final saveStoreSettingsUseCaseProvider = Provider(
+  (ref) => SaveStoreSettingsUseCase(ref.watch(settingsRepositoryProvider)),
 );
 
 final settingsDetailProvider = FutureProvider.autoDispose<StoreSettings>(

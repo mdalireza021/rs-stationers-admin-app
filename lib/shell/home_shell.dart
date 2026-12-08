@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../core/permissions.dart';
 import '../core/files/files_providers.dart';
+import '../core/notifications/notifications_providers.dart';
 import '../core/ui/feedback.dart';
 import '../core/ui/forms/form_submit.dart';
 import '../core/ui/forms/unsaved_changes.dart';
@@ -74,6 +75,9 @@ class HomeShell extends ConsumerWidget {
             confirm: 'Sign out',
           )) {
             ref.read(fileSaverProvider).clear().catchError((_) {});
+            // Invoices hold customer details: remove them and their notices.
+            ref.read(downloadStoreProvider).clear().catchError((_) {});
+            ref.read(localNotifierProvider).cancelAll().catchError((_) {});
             ref.read(authControllerProvider.notifier).logout();
           }
         },

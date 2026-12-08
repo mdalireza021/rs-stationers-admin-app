@@ -1,5 +1,9 @@
+import '../../../../core/files/domain/exported_file.dart';
+import '../../../../core/files/domain/picked_file.dart';
+import '../../../../core/files/domain/transfer_control.dart';
 import '../../../../core/result.dart';
 import '../entities/city.dart';
+import '../entities/directory_import_result.dart';
 import '../entities/district_detail.dart';
 import '../entities/place_input.dart';
 import '../repositories/directory_repository.dart';
@@ -78,4 +82,38 @@ class DeleteCityUseCase implements UseCase<void, int> {
 
   @override
   Future<Result<void>> call(int id) => _repo.deleteCity(id);
+}
+
+class ImportDirectoryParams {
+  const ImportDirectoryParams(
+    this.file, {
+    required this.dryRun,
+    this.onProgress,
+  });
+
+  final PickedFile file;
+
+  /// Preview only: nothing is saved.
+  final bool dryRun;
+  final ProgressListener? onProgress;
+}
+
+class ImportDirectoryUseCase
+    implements UseCase<DirectoryImportResult, ImportDirectoryParams> {
+  ImportDirectoryUseCase(this._repo);
+  final DirectoryRepository _repo;
+
+  @override
+  Future<Result<DirectoryImportResult>> call(ImportDirectoryParams p) =>
+      _repo.importCsv(p.file, dryRun: p.dryRun, onProgress: p.onProgress);
+}
+
+class ExportDirectoryUseCase
+    implements UseCase<ExportedFile, ProgressListener?> {
+  ExportDirectoryUseCase(this._repo);
+  final DirectoryRepository _repo;
+
+  @override
+  Future<Result<ExportedFile>> call(ProgressListener? onProgress) =>
+      _repo.exportCsv(onProgress: onProgress);
 }

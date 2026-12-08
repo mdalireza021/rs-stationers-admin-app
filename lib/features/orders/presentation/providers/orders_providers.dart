@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/files/files_providers.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/api/paged.dart';
 import '../../../../core/ui/paged_list.dart';
@@ -42,6 +43,13 @@ final addOrderNoteUseCaseProvider = Provider(
 
 final updateOrderAddressesUseCaseProvider = Provider(
   (ref) => UpdateOrderAddressesUseCase(ref.watch(ordersRepositoryProvider)),
+);
+
+final downloadInvoiceUseCaseProvider = Provider(
+  (ref) => DownloadInvoiceUseCase(
+    ref.watch(ordersRepositoryProvider),
+    ref.watch(downloadStoreProvider),
+  ),
 );
 
 final orderDetailProvider = FutureProvider.autoDispose.family<OrderDetail, int>(

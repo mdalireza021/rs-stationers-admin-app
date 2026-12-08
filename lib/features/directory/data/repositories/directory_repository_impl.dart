@@ -1,7 +1,11 @@
 import '../../../../core/api/guard.dart';
 import '../../../../core/result.dart';
 import '../../../../core/api/paged.dart';
+import '../../../../core/files/domain/exported_file.dart';
+import '../../../../core/files/domain/picked_file.dart';
+import '../../../../core/files/domain/transfer_control.dart';
 import '../../domain/entities/city.dart';
+import '../../domain/entities/directory_import_result.dart';
 import '../../domain/entities/district_detail.dart';
 import '../../domain/entities/district_summary.dart';
 import '../../domain/entities/place_input.dart';
@@ -64,4 +68,17 @@ class DirectoryRepositoryImpl implements DirectoryRepository {
   @override
   Future<Result<void>> deleteCity(int cityId) =>
       guard(() => _remote.deleteCity(cityId));
+
+  @override
+  Future<Result<DirectoryImportResult>> importCsv(
+    PickedFile file, {
+    required bool dryRun,
+    ProgressListener? onProgress,
+  }) => guard(
+    () => _remote.importCsv(file, dryRun: dryRun, onProgress: onProgress),
+  );
+
+  @override
+  Future<Result<ExportedFile>> exportCsv({ProgressListener? onProgress}) =>
+      guard(() => _remote.exportCsv(onProgress: onProgress));
 }

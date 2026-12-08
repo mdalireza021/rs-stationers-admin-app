@@ -192,7 +192,7 @@ enum BadgeTone { success, warning, danger, info, neutral }
 
 BadgeTone orderStatusTone(String s) => switch (s) {
   'Complete' || 'Paid' || 'Delivered' => BadgeTone.success,
-  'Processing' || 'Shipped' => BadgeTone.info,
+  'Confirmed' || 'Processing' || 'Shipped' => BadgeTone.info,
   'Pending' || 'NotYetShipped' => BadgeTone.warning,
   'Cancelled' || 'Voided' => BadgeTone.danger,
   _ => BadgeTone.neutral,

@@ -17,13 +17,29 @@ abstract final class Validators {
         return null;
       };
 
-  /// Empty is allowed; otherwise a decimal, optionally not below [min].
-  static FieldValidator decimal({double? min, String? message}) => (v) {
+  /// Empty is allowed; otherwise a decimal, optionally within [min] and
+  /// [max] and with at most [maxDecimals] digits after the point.
+  static FieldValidator decimal({
+    double? min,
+    double? max,
+    int? maxDecimals,
+    String? message,
+  }) => (v) {
     final t = (v ?? '').trim();
     if (t.isEmpty) return null;
     final n = double.tryParse(t);
     if (n == null) return message ?? 'Enter a number';
     if (min != null && n < min) return message ?? 'Not below ${_fmt(min)}';
+    if (max != null && n > max) return message ?? 'Not above ${_fmt(max)}';
+    if (maxDecimals != null) {
+      final dot = t.indexOf('.');
+      if (dot >= 0 && t.length - dot - 1 > maxDecimals) {
+        return message ??
+            (maxDecimals == 0
+                ? 'Whole number'
+                : 'At most $maxDecimals decimal places');
+      }
+    }
     return null;
   };
 

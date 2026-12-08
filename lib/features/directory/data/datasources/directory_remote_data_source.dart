@@ -3,8 +3,13 @@ import 'package:dio/dio.dart';
 import '../../../../core/api/api_client.dart';
 import '../../../../core/api/endpoints.dart';
 import '../../../../core/api/paged.dart';
+import '../../../../core/api/transfer.dart';
+import '../../../../core/files/domain/exported_file.dart';
+import '../../../../core/files/domain/picked_file.dart';
+import '../../../../core/files/domain/transfer_control.dart';
 import '../../domain/entities/place_input.dart';
 import '../models/city_model.dart';
+import '../models/directory_import_result_model.dart';
 import '../models/district_detail_model.dart';
 import '../models/district_summary_model.dart';
 
@@ -88,4 +93,39 @@ class DirectoryRemoteDataSource {
 
   Future<void> deleteCity(int cityId) async =>
       unwrap(await _dio.delete(Endpoints.city(cityId)));
+
+  /// Uploads a `District,Area` CSV. With [dryRun] nothing is saved and the
+  /// counts say what would be added.
+  Future<DirectoryImportResultModel> importCsv(
+    PickedFile file, {
+    required bool dryRun,
+    ProgressListener? onProgress,
+    Cancellation? cancellation,
+  }) async {
+    final c = dioTransferControls(cancellation, onProgress);
+    final res = await _dio.uploadFile(
+      Endpoints.directoryImport,
+      bytes: file.bytes,
+      filename: file.name,
+      contentType: 'text/csv',
+      query: {'dryRun': dryRun},
+      onSendProgress: c.progress,
+      cancelToken: c.token,
+    );
+    return DirectoryImportResultModel.fromJson(
+      unwrap(res) as Map<String, dynamic>,
+    );
+  }
+
+  /// Every district and area as a `District,Area` CSV.
+  Future<ExportedFile> exportCsv({ProgressListener? onProgress}) async {
+    final c = dioTransferControls(null, onProgress);
+    final f = await _dio.downloadBytes(
+      Endpoints.directoryExport,
+      fallbackName: 'directory.csv',
+      onReceiveProgress: c.progress,
+      cancelToken: c.token,
+    );
+    return ExportedFile(bytes: f.bytes, name: f.filename, mimeType: 'text/csv');
+  }
 }

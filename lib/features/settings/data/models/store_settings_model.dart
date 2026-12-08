@@ -17,3 +17,12 @@ class StoreSettingsModel extends StoreSettings {
     codAdditionalFee: (j['codAdditionalFee'] as num).toDouble(),
   );
 }
+
+/// Every field, `freeShippingOverAmount` included when null (that turns free
+/// delivery off): the server replaces the whole group.
+Map<String, dynamic> storeSettingsToJson(StoreSettings s) => {
+  'orderMinimumSubtotal': s.orderMinimumSubtotal,
+  'freeShippingOverAmount': s.freeShippingOverAmount,
+  'anonymousCheckoutAllowed': s.anonymousCheckoutAllowed,
+  'codAdditionalFee': s.codAdditionalFee,
+};
