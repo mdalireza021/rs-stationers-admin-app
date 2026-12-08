@@ -1,0 +1,70 @@
+/// Every API path the app calls, relative to `AppConfig.baseUrl`.
+abstract final class Endpoints {
+  // Auth
+  static const login = '/customer/login';
+
+  // Reports
+  static const dashboard = '/admin/reports/dashboard';
+
+  // Products
+  static const products = '/admin/products';
+  static String product(int id) => '$products/$id';
+  static String productPublished(int id) => '${product(id)}/published';
+  static String productStock(int id) => '${product(id)}/stock';
+  static const productsExport = '$products/export';
+
+  // Categories
+  static const categories = '/admin/categories';
+  static String category(int id) => '$categories/$id';
+
+  // Manufacturers
+  static const manufacturers = '/admin/manufacturers';
+  static String manufacturer(int id) => '$manufacturers/$id';
+
+  // Orders
+  static const orders = '/admin/orders';
+  static String order(int id) => '$orders/$id';
+  static String orderAction(int id, String action) => '${order(id)}/$action';
+  static String orderNotes(int id) => '${order(id)}/notes';
+  static String orderAddresses(int id) => '${order(id)}/addresses';
+  static const ordersExport = '$orders/export';
+
+  // Customers and sales
+  static const customers = '/admin/customers';
+  static String customer(int id) => '$customers/$id';
+  static String customerAddresses(int id) => '${customer(id)}/addresses';
+  static String customerAddress(int id, int addressId) =>
+      '${customerAddresses(id)}/$addressId';
+  static const customersExport = '$customers/export';
+  static const shoppingCarts = '/admin/shopping-carts';
+  static const discounts = '/admin/discounts';
+
+  // Content and messaging
+  static const topics = '/admin/topics';
+  static const homeSliders = '/admin/home-sliders';
+  static String homeSlider(int id) => '$homeSliders/$id';
+  static const emails = '/admin/emails';
+  static const messageTemplates = '/admin/message-templates';
+
+  // Mobile app
+  static const mobileDevices = '/admin/mobile-devices';
+  static String mobileDevice(int id) => '$mobileDevices/$id';
+  static const firebaseServiceAccount = '/admin/firebase-service-account';
+
+  // Pictures
+  static const pictures = '/admin/pictures';
+
+  // Configuration
+  static const settings = '/admin/settings';
+  static const appLandingSettings = '$settings/app-landing';
+  static const storefrontSettings = '$settings/storefront';
+  static const addressSettings = '$settings/address';
+  static const shippingMethods = '/admin/shipping/methods';
+  static const districts = '/admin/directory/districts';
+  static String districtCities(int districtId) =>
+      '$districts/$districtId/cities';
+
+  // System
+  static const activityLog = '/admin/activity-log';
+  static const systemInfo = '/admin/maintenance/system-info';
+}
