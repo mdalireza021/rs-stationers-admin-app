@@ -261,14 +261,14 @@ class _SlideRow extends ConsumerWidget {
       case SliderLinkType.category:
         final hit = ref
             .watch(categoriesListProvider)
-            .value
+            .valueOrNull
             ?.where((c) => c.categoryId == id)
             .firstOrNull;
         return hit?.name ?? 'Category #$id';
       case SliderLinkType.manufacturer:
         final hit = ref
             .watch(manufacturersListProvider)
-            .value
+            .valueOrNull
             ?.where((m) => m.manufacturerId == id)
             .firstOrNull;
         return hit?.name ?? 'Brand #$id';

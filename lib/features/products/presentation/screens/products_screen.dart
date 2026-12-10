@@ -25,8 +25,8 @@ class ProductsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final wide = Breakpoints.isWide(context);
-    final cats = ref.watch(categoriesListProvider).value ?? const [];
-    final brands = ref.watch(manufacturersListProvider).value ?? const [];
+    final cats = ref.watch(categoriesListProvider).valueOrNull ?? const [];
+    final brands = ref.watch(manufacturersListProvider).valueOrNull ?? const [];
     final catNames = {for (final c in cats) c.categoryId: c.name};
 
     void reload() => ref.read(productsControllerProvider.notifier).reload();

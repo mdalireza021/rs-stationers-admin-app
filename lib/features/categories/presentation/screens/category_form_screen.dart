@@ -166,7 +166,7 @@ class _CategoryFormState extends ConsumerState<_CategoryForm>
 
   @override
   Widget build(BuildContext context) {
-    final all = ref.watch(categoriesListProvider).value;
+    final all = ref.watch(categoriesListProvider).valueOrNull;
     final blocked = _editing && all != null
         ? categoryBranch(all, widget.existing!.categoryId)
         : <int>{};

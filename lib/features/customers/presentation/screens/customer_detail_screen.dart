@@ -102,7 +102,7 @@ class _CustomerDetailScreenState extends ConsumerState<CustomerDetailScreen> {
               context.canPop() ? context.pop() : context.go('/customers'),
         ),
         title: PageTitle(
-          detail.value?.displayName ?? 'Customer',
+          detail.valueOrNull?.displayName ?? 'Customer',
           section: 'Customers',
         ),
         actions: [
@@ -156,7 +156,7 @@ class _Body extends ConsumerWidget {
     final t = Theme.of(context);
     final max = ref
         .watch(addressFormSettingsProvider)
-        .value
+        .valueOrNull
         ?.addressMaxPerCustomer;
     final full = max != null && c.addresses.length >= max;
     return ListView(

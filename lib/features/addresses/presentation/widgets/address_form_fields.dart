@@ -230,7 +230,7 @@ class _AddressFormFieldsState extends ConsumerState<AddressFormFields> {
         ),
       ];
     }
-    final options = districts.value ?? const [];
+    final options = districts.valueOrNull ?? const [];
     final districtValue = options.any((d) => d.districtId == _c.districtId)
         ? _c.districtId
         : null;
@@ -239,7 +239,7 @@ class _AddressFormFieldsState extends ConsumerState<AddressFormFields> {
     final cities = districtId == null
         ? null
         : ref.watch(publishedCitiesProvider(districtId));
-    final cityOptions = cities?.value ?? const [];
+    final cityOptions = cities?.valueOrNull ?? const [];
     final cityValue = cityOptions.any((c) => c.cityId == _c.cityId)
         ? _c.cityId
         : null;

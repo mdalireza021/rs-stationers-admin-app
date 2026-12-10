@@ -143,11 +143,11 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
               context.canPop() ? context.pop() : context.go('/orders'),
         ),
         title: PageTitle(
-          detail.value?.customOrderNumber ?? 'Order',
+          detail.valueOrNull?.customOrderNumber ?? 'Order',
           section: 'Orders',
         ),
         actions: [
-          if (detail.value?.editable ?? false)
+          if (detail.valueOrNull?.editable ?? false)
             IconButton(
               tooltip: 'Edit addresses',
               onPressed: _busy

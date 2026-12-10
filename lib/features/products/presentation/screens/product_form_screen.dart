@@ -413,8 +413,8 @@ class _ProductFormState extends ConsumerState<_ProductForm>
   @override
   Widget build(BuildContext context) {
     final p = widget.existing;
-    final cats = ref.watch(categoriesListProvider).value;
-    final brands = ref.watch(manufacturersListProvider).value;
+    final cats = ref.watch(categoriesListProvider).valueOrNull;
+    final brands = ref.watch(manufacturersListProvider).valueOrNull;
     final catNames = <int, String>{
       for (final c in cats ?? []) c.categoryId: c.name,
     };

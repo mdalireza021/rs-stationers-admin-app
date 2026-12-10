@@ -20,7 +20,7 @@ class AddressPlaceText extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final d = districtId;
     if (d == null) return const SizedBox.shrink();
-    final districts = ref.watch(publishedDistrictsProvider).value;
+    final districts = ref.watch(publishedDistrictsProvider).valueOrNull;
     final district = districts
         ?.where((x) => x.districtId == d)
         .map((x) => x.name)
@@ -30,7 +30,7 @@ class AddressPlaceText extends ConsumerWidget {
         ? null
         : ref
                   .watch(publishedCitiesProvider(d))
-                  .value
+                  .valueOrNull
                   ?.where((x) => x.cityId == c)
                   .map((x) => x.name)
                   .firstOrNull ??
