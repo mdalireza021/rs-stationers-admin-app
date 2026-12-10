@@ -8,6 +8,8 @@ import '../../../../core/ui/tokens.dart';
 import '../../../../core/ui/widgets.dart';
 import '../../domain/entities/dashboard.dart';
 import '../providers/reports_providers.dart';
+import '../../../shipping/presentation/providers/shipping_providers.dart';
+import '../../../shipping/presentation/widgets/unmapped_districts_card.dart';
 
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
@@ -22,7 +24,10 @@ class DashboardScreen extends ConsumerWidget {
         onRetry: () => ref.invalidate(dashboardProvider),
       ),
       data: (d) => RefreshIndicator(
-        onRefresh: () async => ref.refresh(dashboardProvider.future),
+        onRefresh: () async {
+          ref.invalidate(unmappedDistrictsProvider);
+          return ref.refresh(dashboardProvider.future);
+        },
         child: _Body(d),
       ),
     );
@@ -81,6 +86,7 @@ class _Body extends StatelessWidget {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.all(Gap.md),
           children: [
+            const UnmappedDistrictsCard(),
             LayoutBuilder(
               builder: (context, c) {
                 final cols = c.maxWidth >= 560 ? 3 : 2;

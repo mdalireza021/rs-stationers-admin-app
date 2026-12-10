@@ -172,7 +172,7 @@ class _EditFormState extends ConsumerState<_EditForm>
           FormFull(
             SwitchField(
               label: 'Recalculate shipping',
-              description: 'Price shipping for this address. The order total can change.',
+              description: 'Uses the shipping method of the new address\'s district. The method and order total can change.',
               value: _recalculate,
               onChanged: saving
                   ? null

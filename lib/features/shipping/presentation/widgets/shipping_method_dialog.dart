@@ -6,8 +6,11 @@ import '../../../../core/ui/widgets.dart';
 import '../../domain/entities/shipping_method.dart';
 import '../../domain/usecases/shipping_use_cases.dart';
 import '../providers/shipping_providers.dart';
+import 'charge_field.dart';
+import 'method_actions.dart';
 
-/// Adds a shipping method, or edits [method]. Returns the saved method.
+/// Adds a shipping method, or edits [method] (all but its charge). Returns the
+/// saved method.
 Future<ShippingMethod?> showShippingMethodDialog(
   BuildContext context, {
   ShippingMethod? method,
@@ -34,6 +37,7 @@ class _ShippingMethodDialogState extends ConsumerState<_ShippingMethodDialog>
   late final _order = TextEditingController(
     text: '${widget.method?.displayOrder ?? 0}',
   );
+  final _charge = TextEditingController();
   late bool _active = widget.method?.active ?? true;
 
   @override
@@ -44,6 +48,7 @@ class _ShippingMethodDialogState extends ConsumerState<_ShippingMethodDialog>
     'name',
     'description',
     'displayOrder',
+    'charge',
   ];
 
   @override
@@ -51,28 +56,44 @@ class _ShippingMethodDialogState extends ConsumerState<_ShippingMethodDialog>
     _name.dispose();
     _description.dispose();
     _order.dispose();
+    _charge.dispose();
     super.dispose();
   }
 
-  Future<void> _save() => submit<ShippingMethod>(
-    () => ref.read(saveShippingMethodUseCaseProvider)(
-      SaveShippingMethodParams(
-        ShippingMethodInput(
+  Future<void> _save() async {
+    final method = widget.method;
+    if (method != null &&
+        method.active &&
+        !_active &&
+        !await confirmDeactivate(context, method)) {
+      return;
+    }
+    if (!mounted) return;
+    await submit<ShippingMethod>(
+      () {
+        final input = ShippingMethodInput(
           name: _name.text,
           description: _description.text,
           displayOrder: int.tryParse(_order.text.trim()) ?? 0,
           active: _active,
-        ),
-        id: widget.method?.shippingMethodId,
-      ),
-    ),
-    successMessage: widget.method == null ? 'Method added' : 'Method saved',
-    leaveOnSuccess: false,
-    onSuccess: (m) {
-      ref.invalidate(shippingListProvider);
-      Navigator.pop(context, m);
-    },
-  );
+        );
+        return ref.read(saveShippingMethodUseCaseProvider)(
+          method == null
+              ? SaveShippingMethodParams.create(
+                  input,
+                  double.parse(_charge.text.trim()),
+                )
+              : SaveShippingMethodParams.update(method.shippingMethodId, input),
+        );
+      },
+      successMessage: method == null ? 'Method added' : 'Method saved',
+      leaveOnSuccess: false,
+      onSuccess: (m) {
+        invalidateShipping(ref);
+        Navigator.pop(context, m);
+      },
+    );
+  }
 
   @override
   Widget build(BuildContext context) => UnsavedChangesGuard(
@@ -102,6 +123,15 @@ class _ShippingMethodDialogState extends ConsumerState<_ShippingMethodDialog>
                 enabled: !saving,
                 serverError: fieldError('name'),
               ),
+              if (widget.method == null) ...[
+                const SizedBox(height: 8),
+                ChargeField(
+                  controller: _charge,
+                  label: 'Charge',
+                  enabled: !saving,
+                  serverError: fieldError('charge'),
+                ),
+              ],
               const SizedBox(height: 8),
               AppTextField(
                 controller: _description,
@@ -123,7 +153,7 @@ class _ShippingMethodDialogState extends ConsumerState<_ShippingMethodDialog>
               const SizedBox(height: 12),
               SwitchField(
                 label: 'Active',
-                description: 'Inactive methods are not offered to customers.',
+                description: 'While inactive, customers in its districts cannot check out.',
                 value: _active,
                 onChanged: saving
                     ? null

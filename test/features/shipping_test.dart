@@ -8,27 +8,17 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rs_sta_admin_app/core/error/failures.dart';
 import 'package:rs_sta_admin_app/core/result.dart';
-import 'package:rs_sta_admin_app/features/directory/domain/entities/city.dart';
-import 'package:rs_sta_admin_app/features/directory/domain/entities/district_summary.dart';
-import 'package:rs_sta_admin_app/features/directory/presentation/providers/directory_providers.dart';
 import 'package:rs_sta_admin_app/features/shipping/data/datasources/shipping_remote_data_source.dart';
+import 'package:rs_sta_admin_app/features/shipping/domain/entities/shipping_district.dart';
 import 'package:rs_sta_admin_app/features/shipping/domain/entities/shipping_method.dart';
-import 'package:rs_sta_admin_app/features/shipping/domain/entities/shipping_rate.dart';
 import 'package:rs_sta_admin_app/features/shipping/domain/repositories/shipping_repository.dart';
 import 'package:rs_sta_admin_app/features/shipping/domain/usecases/shipping_use_cases.dart';
 import 'package:rs_sta_admin_app/features/shipping/presentation/providers/shipping_providers.dart';
-import 'package:rs_sta_admin_app/features/shipping/presentation/screens/shipping_charges_screen.dart';
+import 'package:rs_sta_admin_app/features/shipping/presentation/screens/shipping_districts_screen.dart';
+import 'package:rs_sta_admin_app/features/shipping/presentation/screens/shipping_method_screen.dart';
 import 'package:rs_sta_admin_app/features/shipping/presentation/screens/shipping_screen.dart';
-import 'package:rs_sta_admin_app/features/shipping/presentation/widgets/charge_dialog.dart';
-
-ShippingRate _rate(int id, double rate, {int? district, int? city}) =>
-    ShippingRate(
-      shippingRateId: id,
-      shippingMethodId: 1,
-      districtId: district,
-      cityId: city,
-      rate: rate,
-    );
+import 'package:rs_sta_admin_app/features/shipping/presentation/widgets/charge_field.dart';
+import 'package:rs_sta_admin_app/features/shipping/presentation/widgets/unmapped_districts_card.dart';
 
 /// Records every request and answers from [answer].
 class _Adapter implements HttpClientAdapter {
@@ -45,12 +35,7 @@ class _Adapter implements HttpClientAdapter {
     requests.add(options);
     return ResponseBody.fromBytes(
       utf8.encode(
-        jsonEncode({
-          'success': true,
-          'message': 'ok',
-          'data': answer(options),
-          'timestamp': '2026-12-08T10:00:00.000Z',
-        }),
+        jsonEncode({'success': true, 'message': 'ok', 'data': answer(options)}),
       ),
       200,
       headers: {
@@ -63,201 +48,216 @@ class _Adapter implements HttpClientAdapter {
   void close({bool force = false}) {}
 }
 
-ShippingRemoteDataSource _source(_Adapter a) => ShippingRemoteDataSource(
-  Dio(BaseOptions(baseUrl: 'https://api.test'))..httpClientAdapter = a,
+ShippingMethod _method(
+  int id,
+  String name, {
+  double charge = 80,
+  int version = 1,
+  int districts = 1,
+  bool active = true,
+  bool archived = false,
+}) => ShippingMethod(
+  shippingMethodId: id,
+  name: name,
+  description: null,
+  displayOrder: id,
+  active: active,
+  charge: charge,
+  priceVersion: version,
+  districtCount: districts,
+  archived: archived,
 );
 
-Map<String, dynamic> _rateJson(int id, {int? district, int? city}) => {
-  'shippingRateId': id,
-  'shippingMethodId': 1,
-  'districtId': district,
-  'cityId': city,
-  'rate': 150,
-  'createdAt': null,
-};
-
 class _Repo implements ShippingRepository {
-  _Repo(this.rates);
-  List<ShippingRate> rates;
-  final methods = <ShippingMethod>[
-    const ShippingMethod(
-      shippingMethodId: 1,
-      name: 'Standard delivery',
-      description: '2 to 4 days',
-      displayOrder: 0,
-      active: true,
-    ),
+  var methods = [
+    _method(1, 'Inside Dhaka'),
+    _method(2, 'Outside Dhaka', charge: 150),
+    _method(3, 'Old', districts: 0, archived: true),
   ];
-  final bulk = <(List<int>, double, bool)>[];
-  final saved = <(int?, int?, int?, double)>[];
-  final deleted = <int>[];
-  final savedMethods = <(int?, ShippingMethodInput)>[];
-  Failure? bulkFailure;
+  var districts = const [
+    ShippingDistrict(
+      districtId: 14,
+      name: 'Dhaka',
+      published: true,
+      shippingMethodId: 1,
+      shippingMethodName: 'Inside Dhaka',
+      charge: 80,
+    ),
+    ShippingDistrict(districtId: 19, name: 'Gazipur', published: true),
+    ShippingDistrict(districtId: 20, name: 'Bhola', published: false),
+  ];
+
+  final created = <(ShippingMethodInput, double)>[];
+  final updated = <(int, ShippingMethodInput)>[];
+  final statuses = <(int, bool)>[];
+  final charges = <(int, double, int)>[];
+  final archived = <int>[];
+  final assigned = <(int, List<int>)>[];
+  final removed = <int>[];
+
+  /// Someone else's charge, applied just before the next change.
+  double? meanwhile;
+  Failure? archiveFailure;
+  Failure? loadFailure;
+
+  ShippingMethod _byId(int id) =>
+      methods.firstWhere((m) => m.shippingMethodId == id);
 
   @override
-  Future<Result<List<ShippingMethod>>> getMethods() async => Ok(methods);
+  Future<Result<List<ShippingMethod>>> getMethods({
+    bool includeArchived = false,
+  }) async => Ok([
+    for (final m in methods)
+      if (includeArchived || !m.archived) m,
+  ]);
 
   @override
-  Future<Result<ShippingMethod>> saveMethod(
-    int? id,
+  Future<Result<ShippingMethod>> getMethod(int id) async => Ok(_byId(id));
+
+  @override
+  Future<Result<ShippingMethod>> createMethod(
     ShippingMethodInput input,
+    double charge,
   ) async {
-    savedMethods.add((id, input));
-    final m = ShippingMethod(
-      shippingMethodId: id ?? 2,
-      name: input.name,
-      description: input.description,
-      displayOrder: input.displayOrder,
-      active: input.active,
-    );
-    methods.add(m);
+    created.add((input, charge));
+    final m = _method(9, input.name, charge: charge, districts: 0);
+    methods = [...methods, m];
     return Ok(m);
   }
 
   @override
-  Future<Result<void>> deleteMethod(int id) async => const Ok(null);
-
-  @override
-  Future<Result<List<ShippingRate>>> getRates(int methodId) async => Ok(rates);
-
-  @override
-  Future<Result<ShippingRate>> saveRate({
-    int? rateId,
-    required int methodId,
-    required int? districtId,
-    required int? cityId,
-    required double rate,
-  }) async {
-    saved.add((rateId, districtId, cityId, rate));
-    final r = _rate(rateId ?? 99, rate, district: districtId, city: cityId);
-    rates = [
-      for (final x in rates)
-        if (x.shippingRateId != rateId) x,
-      r,
-    ];
-    return Ok(r);
+  Future<Result<ShippingMethod>> updateMethod(
+    int id,
+    ShippingMethodInput input,
+  ) async {
+    updated.add((id, input));
+    return Ok(_byId(id));
   }
 
   @override
-  Future<Result<void>> deleteRate(int rateId) async {
-    deleted.add(rateId);
-    rates = [
-      for (final x in rates)
-        if (x.shippingRateId != rateId) x,
-    ];
+  Future<Result<ShippingMethod>> setActive(int id, bool active) async {
+    statuses.add((id, active));
+    return Ok(_byId(id));
+  }
+
+  @override
+  Future<Result<void>> changeCharge(
+    int id,
+    double charge, {
+    required int expectedPriceVersion,
+  }) async {
+    final other = meanwhile;
+    if (other != null) {
+      meanwhile = null;
+      methods = [
+        for (final m in methods)
+          m.shippingMethodId == id
+              ? _method(id, m.name, charge: other, version: 2)
+              : m,
+      ];
+      return const Err(ConflictFailure('The shipping charge has changed'));
+    }
+    charges.add((id, charge, expectedPriceVersion));
     return const Ok(null);
   }
 
   @override
-  Future<Result<DistrictRatesResult>> setDistrictRates({
-    required int methodId,
-    required List<int> districtIds,
-    required double rate,
-    required bool removeAreaRates,
-  }) async {
-    if (bulkFailure != null) return Err(bulkFailure!);
-    bulk.add((districtIds, rate, removeAreaRates));
-    return Ok(
-      DistrictRatesResult(
-        rates: [for (final d in districtIds) _rate(d, rate, district: d)],
-        removedAreaRates: removeAreaRates ? 1 : 0,
-      ),
-    );
+  Future<Result<List<PriceChange>>> getPriceHistory(int id) async => const Ok([
+    PriceChange(
+      priceVersion: 2,
+      previousCharge: 70,
+      charge: 80,
+      changedByCustomerId: 2,
+      createdAt: null,
+    ),
+    PriceChange(
+      priceVersion: 1,
+      previousCharge: null,
+      charge: 70,
+      changedByCustomerId: null,
+      createdAt: null,
+    ),
+  ]);
+
+  @override
+  Future<Result<void>> archiveMethod(int id) async {
+    if (archiveFailure != null) return Err(archiveFailure!);
+    archived.add(id);
+    return const Ok(null);
+  }
+
+  @override
+  Future<Result<List<ShippingDistrict>>> getDistricts({
+    bool unmappedOnly = false,
+  }) async => loadFailure != null
+      ? Err(loadFailure!)
+      : Ok([
+          for (final d in districts)
+            if (!unmappedOnly || !d.mapped) d,
+        ]);
+
+  @override
+  Future<Result<void>> assignDistricts(
+    int methodId,
+    List<int> districtIds,
+  ) async {
+    assigned.add((methodId, districtIds));
+    return const Ok(null);
+  }
+
+  @override
+  Future<Result<void>> removeDistrict(int districtId) async {
+    removed.add(districtId);
+    return const Ok(null);
   }
 }
 
-const _districts = [
-  DistrictSummary(
-    districtId: 10,
-    name: 'Bogura',
-    published: true,
-    displayOrder: 0,
-    cityCount: 1,
-  ),
-  DistrictSummary(
-    districtId: 14,
-    name: 'Dhaka',
-    published: true,
-    displayOrder: 1,
-    cityCount: 1,
-  ),
-  DistrictSummary(
-    districtId: 20,
-    name: 'Rajshahi',
-    published: true,
-    displayOrder: 2,
-    cityCount: 0,
-  ),
-];
-
-Future<void> _pump(WidgetTester t, _Repo repo, {String at = '/shipping/1'}) {
+Future<void> _pump(WidgetTester t, _Repo repo, String at) async {
   final router = GoRouter(
     initialLocation: at,
     routes: [
+      GoRoute(
+        path: '/home',
+        builder: (_, _) => const Scaffold(body: UnmappedDistrictsCard()),
+      ),
       GoRoute(
         path: '/shipping',
         builder: (_, _) => const Scaffold(body: ShippingScreen()),
       ),
       GoRoute(
+        path: '/shipping/districts',
+        builder: (_, s) => ShippingDistrictsScreen(
+          unmappedOnly: s.uri.queryParameters['unmapped'] == 'true',
+        ),
+      ),
+      GoRoute(
         path: '/shipping/:id',
         builder: (_, s) =>
-            ShippingChargesScreen(methodId: int.parse(s.pathParameters['id']!)),
+            ShippingMethodScreen(methodId: int.parse(s.pathParameters['id']!)),
       ),
     ],
   );
-  return t.pumpWidget(
+  await t.pumpWidget(
     ProviderScope(
-      overrides: [
-        shippingRepositoryProvider.overrideWithValue(repo),
-        publishedDistrictsProvider.overrideWith((ref) async => _districts),
-        publishedCitiesProvider.overrideWith(
-          (ref, id) async => id == 14
-              ? const [
-                  City(
-                    cityId: 6,
-                    districtId: 14,
-                    name: 'Mirpur',
-                    published: true,
-                    displayOrder: 0,
-                  ),
-                ]
-              : const <City>[],
-        ),
-      ],
+      overrides: [shippingRepositoryProvider.overrideWithValue(repo)],
       child: MaterialApp.router(routerConfig: router),
     ),
   );
+  await t.pumpAndSettle();
 }
 
+Future<void> _tap(WidgetTester t, Finder f) async {
+  await t.tap(f);
+  await t.pumpAndSettle();
+}
+
+Finder _button(String label) => find.widgetWithText(FilledButton, label);
+
 void main() {
-  group('ChargeTable', () {
-    final t = ChargeTable([
-      _rate(1, 150),
-      _rate(2, 80, district: 14),
-      _rate(3, 60, district: 14, city: 6),
-    ]);
-
-    test('area beats district beats default', () {
-      expect(t.effective(14, 6).source, ChargeSource.area);
-      expect(t.effective(14, 6).rate, 60);
-      expect(t.effective(14, 7).source, ChargeSource.district);
-      expect(t.effective(14).rate, 80);
-      expect(t.effective(10).source, ChargeSource.defaultRate);
-      expect(t.effective(10).rate, 150);
-      expect(t.areaRateCount(14), 1);
-      expect(t.areaRateCount(10), 0);
-    });
-
-    test('no charge at all means not delivered', () {
-      final none = ChargeTable([_rate(2, 80, district: 14)]);
-      expect(none.effective(10).source, ChargeSource.none);
-      expect(none.effective(10).rate, isNull);
-    });
-  });
-
   test('validateCharge', () {
     expect(validateCharge(''), 'Required');
     expect(validateCharge('abc'), 'Enter a number');
+    expect(validateCharge('NaN'), 'Enter a number');
     expect(validateCharge('-1'), 'Not below 0');
     expect(validateCharge('1000001'), 'Not above 1,000,000');
     expect(validateCharge('1.234'), 'At most 2 decimals');
@@ -265,243 +265,201 @@ void main() {
     expect(validateCharge('150.50'), isNull);
   });
 
-  group('remote data source', () {
-    test('bulk district charge sends the documented body', () async {
-      final a = _Adapter(
-        (_) => {
-          'rates': [_rateJson(5, district: 10)],
-          'removedAreaRates': 2,
-        },
-      );
-      final r = await _source(a).setDistrictRates(
-        methodId: 1,
-        districtIds: [10, 11],
-        rate: 150,
-        removeAreaRates: true,
-      );
-      final req = a.requests.single;
-      expect(req.method, 'PUT');
-      expect(req.path, '/admin/shipping/rates/districts');
-      expect(req.data, {
-        'shippingMethodId': 1,
-        'districtIds': [10, 11],
-        'rate': 150.0,
-        'removeAreaRates': true,
-      });
-      expect(r.removedAreaRates, 2);
-      expect(r.rates.single.districtId, 10);
-    });
+  test('remote data source sends the documented requests', () async {
+    final method = {
+      'shippingMethodId': 1,
+      'name': 'Inside Dhaka',
+      'description': null,
+      'displayOrder': 0,
+      'active': true,
+      'charge': 90,
+      'priceVersion': 2,
+      'districtCount': 1,
+      'archived': false,
+      'archivedAt': null,
+    };
+    final a = _Adapter(
+      (o) => switch ((o.method, o.path)) {
+        ('GET', '/admin/shipping/methods') => [method],
+        ('GET', _) => <Object>[],
+        ('DELETE', _) => null,
+        _ => method,
+      },
+    );
+    final s = ShippingRemoteDataSource(
+      Dio(BaseOptions(baseUrl: 'https://api.test'))..httpClientAdapter = a,
+    );
+    const input = ShippingMethodInput(name: ' Express ', displayOrder: 3);
+    final list = await s.getMethods(includeArchived: true);
+    await s.createMethod(input, 200);
+    await s.updateMethod(1, input);
+    await s.setActive(1, false);
+    await s.changeCharge(1, 90, expectedPriceVersion: 1);
+    await s.getPriceHistory(1);
+    await s.assignDistricts(1, [19, 20]);
+    await s.getDistricts(unmappedOnly: true);
+    await s.removeDistrict(19);
+    await s.archiveMethod(1);
 
-    test('single charges: POST new, PUT existing, DELETE', () async {
-      final a = _Adapter(
-        (o) => o.method == 'DELETE' ? null : _rateJson(7, district: 14),
-      );
-      final s = _source(a);
-      await s.saveRate(methodId: 1, districtId: null, cityId: 6, rate: 60);
-      await s.saveRate(
-        rateId: 7,
-        methodId: 1,
-        districtId: 14,
-        cityId: 6,
-        rate: 60,
-      );
-      await s.deleteRate(7);
-      expect(a.requests.map((r) => '${r.method} ${r.path}'), [
-        'POST /admin/shipping/rates',
-        'PUT /admin/shipping/rates/7',
-        'DELETE /admin/shipping/rates/7',
-      ]);
-      // The default charge never carries an area.
-      expect(a.requests.first.data, {
-        'shippingMethodId': 1,
-        'districtId': null,
-        'cityId': null,
-        'rate': 60.0,
-      });
+    expect(list.single.charge, 90);
+    expect(list.single.priceVersion, 2);
+    expect(a.requests.map((r) => '${r.method} ${r.path}'), [
+      'GET /admin/shipping/methods',
+      'POST /admin/shipping/methods',
+      'PUT /admin/shipping/methods/1',
+      'PATCH /admin/shipping/methods/1/status',
+      'PUT /admin/shipping/methods/1/charge',
+      'GET /admin/shipping/methods/1/price-history',
+      'PUT /admin/shipping/methods/1/districts',
+      'GET /admin/shipping/districts',
+      'DELETE /admin/shipping/districts/19',
+      'DELETE /admin/shipping/methods/1',
+    ]);
+    expect(a.requests[0].queryParameters, {'includeArchived': true});
+    const whole = {
+      'name': 'Express',
+      'description': null,
+      'displayOrder': 3,
+      'active': true,
+    };
+    expect(a.requests[1].data, {...whole, 'charge': 200.0});
+    // Editing sends all four fields and never the charge.
+    expect(a.requests[2].data, whole);
+    expect(a.requests[3].data, {'active': false});
+    expect(a.requests[4].data, {'charge': 90.0, 'expectedPriceVersion': 1});
+    expect(a.requests[6].data, {
+      'districtIds': [19, 20],
     });
-
-    test('reads every page of charges', () async {
-      final a = _Adapter((o) {
-        final page = o.queryParameters['pageNumber'] as int;
-        return {
-          'items': [_rateJson(page, district: page)],
-          'pageNumber': page,
-          'pageSize': 100,
-          'totalCount': 2,
-          'totalPages': 2,
-        };
-      });
-      final rates = await _source(a).getAllRates(1);
-      expect(rates.map((r) => r.shippingRateId), [1, 2]);
-      expect(a.requests.first.queryParameters['shippingMethodId'], 1);
-      expect(a.requests.first.queryParameters['pageSize'], 100);
-    });
+    expect(a.requests[7].queryParameters, {'unmapped': true});
   });
 
   test('more than 500 districts go in several calls', () async {
-    final repo = _Repo([]);
-    final r = await SetDistrictChargesUseCase(repo)(
-      SetDistrictChargesParams(
-        methodId: 1,
-        districtIds: [for (var i = 1; i <= 1201; i++) i],
-        rate: 50,
-      ),
+    final repo = _Repo();
+    await AssignDistrictsUseCase(repo)(
+      AssignDistrictsParams(1, [for (var i = 1; i <= 1201; i++) i]),
     );
-    expect(repo.bulk.map((b) => b.$1.length), [500, 500, 201]);
-    expect((r as Ok<DistrictRatesResult>).value.rates, hasLength(1201));
+    expect(repo.assigned.map((a) => a.$2.length), [500, 500, 201]);
   });
 
-  testWidgets('shows default, district and area charges', (t) async {
-    await _pump(
-      t,
-      _Repo([
-        _rate(1, 150),
-        _rate(2, 80, district: 14),
-        _rate(3, 60, district: 14, city: 6),
-      ]),
-    );
-    await t.pumpAndSettle();
-    expect(find.text('Standard delivery'), findsOneWidget);
-    expect(find.text('৳150'), findsOneWidget); // default card
-    expect(find.text('৳80'), findsOneWidget); // Dhaka
-    expect(find.text('৳150 (default)'), findsNWidgets(2)); // Bogura, Rajshahi
-    expect(find.text('1 area has own charge'), findsOneWidget);
+  testWidgets('lists charges and shows archived on demand', (t) async {
+    await _pump(t, _Repo(), '/shipping');
+    expect(find.text('৳80 · 1 district'), findsOneWidget);
+    expect(find.text('Old'), findsNothing);
+    await _tap(t, find.text('Show archived'));
+    expect(find.text('Old'), findsOneWidget);
+    expect(find.text('Archived'), findsOneWidget);
   });
 
-  testWidgets('without a default, districts with no charge are not delivered', (
+  testWidgets('warns before turning off a method with districts', (t) async {
+    final repo = _Repo();
+    await _pump(t, repo, '/shipping');
+    await _tap(t, find.byType(Switch).first);
+    expect(find.textContaining('will not be able to check out'), findsOne);
+    expect(repo.statuses, isEmpty);
+    await _tap(t, _button('Deactivate'));
+    expect(repo.statuses, [(1, false)]);
+  });
+
+  testWidgets('a new method needs a charge', (t) async {
+    final repo = _Repo();
+    await _pump(t, repo, '/shipping');
+    await _tap(t, find.text('Add method'));
+    await t.enterText(find.widgetWithText(TextFormField, 'Name *'), 'Express');
+    await _tap(t, _button('Save'));
+    expect(repo.created, isEmpty);
+    await t.enterText(find.widgetWithText(TextFormField, 'Charge *'), '200');
+    await _tap(t, _button('Save'));
+    expect(repo.created.single.$1.name, 'Express');
+    expect(repo.created.single.$2, 200);
+    expect(find.text('Price history'), findsOneWidget);
+  });
+
+  testWidgets('editing has no charge field', (t) async {
+    final repo = _Repo();
+    await _pump(t, repo, '/shipping/1');
+    await _tap(t, find.byTooltip('Edit'));
+    expect(find.widgetWithText(TextFormField, 'Charge *'), findsNothing);
+    await _tap(t, _button('Save'));
+    expect(repo.updated.single.$1, 1);
+    expect(repo.updated.single.$2.active, isTrue);
+  });
+
+  testWidgets('shows price history', (t) async {
+    await _pump(t, _Repo(), '/shipping/1');
+    expect(find.text('৳70 → ৳80'), findsOneWidget);
+    expect(find.text('Started at ৳70'), findsOneWidget);
+    expect(find.textContaining('Administrator #2'), findsOneWidget);
+  });
+
+  testWidgets('a charge changed meanwhile is reloaded, not overwritten', (
     t,
   ) async {
-    await _pump(t, _Repo([_rate(2, 80, district: 14)]));
-    await t.pumpAndSettle();
-    expect(find.text('Not set'), findsOneWidget);
-    expect(find.text('Not delivered'), findsNWidgets(2));
+    final repo = _Repo()..meanwhile = 95;
+    await _pump(t, repo, '/shipping/1');
+    await _tap(t, find.text('Change charge'));
+    final field = find.widgetWithText(TextFormField, 'New charge *');
+    await t.enterText(field, '90');
+    await _tap(t, _button('Save'));
+    expect(repo.charges, isEmpty);
+    expect(find.text('The shipping charge has changed'), findsOneWidget);
+    expect(find.textContaining('Now ৳95 (version 2)'), findsOneWidget);
+    await _tap(t, _button('Save'));
+    expect(repo.charges, [(1, 90.0, 2)]);
   });
 
-  testWidgets('sets one charge for the selected districts', (t) async {
-    final repo = _Repo([_rate(1, 150)]);
-    await _pump(t, repo);
-    await t.pumpAndSettle();
-    await t.tap(find.text('Select all 3'));
-    await t.pumpAndSettle();
-    expect(find.text('3 selected'), findsOneWidget);
-    // Untick Rajshahi.
-    await t.scrollUntilVisible(
-      find.text('Rajshahi'),
-      100,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await t.tap(
-      find.descendant(
-        of: find.widgetWithText(Card, 'Rajshahi'),
-        matching: find.byType(Checkbox),
-      ),
-    );
-    await t.pumpAndSettle();
-    expect(find.text('2 selected'), findsOneWidget);
-    await t.tap(find.text('Set charge'));
-    await t.pumpAndSettle();
-    expect(find.text('Charge for 2 districts'), findsOneWidget);
-    await t.enterText(find.byType(TextFormField), '120');
-    await t.tap(find.text('Also replace area charges'));
-    await t.pumpAndSettle();
-    await t.tap(find.widgetWithText(FilledButton, 'Save'));
-    await t.pumpAndSettle();
-    final (ids, rate, replaceAreas) = repo.bulk.single;
-    expect(ids, [10, 14]);
-    expect(rate, 120);
-    expect(replaceAreas, isTrue);
-    expect(find.textContaining('৳120 set for 2 districts'), findsOneWidget);
-    expect(find.text('2 selected'), findsNothing);
+  testWidgets('a refused archive shows why', (t) async {
+    final repo = _Repo()
+      ..archiveFailure = const ConflictFailure(
+        'The shipping method still has districts',
+        ['Remove its 1 district(s) before archiving Inside Dhaka'],
+      );
+    await _pump(t, repo, '/shipping/1');
+    await _tap(t, find.byTooltip('Archive'));
+    await _tap(t, _button('Archive'));
+    expect(find.textContaining('Remove its 1 district(s)'), findsOneWidget);
   });
 
-  testWidgets('a refused bulk charge shows the server reasons', (t) async {
-    final repo = _Repo([])
-      ..bulkFailure = const ValidationFailure('Invalid request', [
-        'District 10 is not published',
-      ]);
-    await _pump(t, repo);
-    await t.pumpAndSettle();
-    await t.tap(
-      find.descendant(
-        of: find.widgetWithText(Card, 'Bogura'),
-        matching: find.byType(Checkbox),
-      ),
-    );
-    await t.pumpAndSettle();
-    await t.tap(find.text('Set charge'));
-    await t.pumpAndSettle();
-    await t.enterText(find.byType(TextFormField), '90');
-    await t.tap(find.widgetWithText(FilledButton, 'Save'));
-    await t.pumpAndSettle();
-    expect(find.textContaining('not published'), findsOneWidget);
+  testWidgets('moving a district to another method asks first', (t) async {
+    final repo = _Repo();
+    await _pump(t, repo, '/shipping/districts');
+    expect(find.text('Bhola (hidden)'), findsOneWidget);
+    await _tap(t, find.text('Select all 3'));
+    await _tap(t, _button('Assign'));
+    await _tap(t, find.widgetWithText(ListTile, 'Outside Dhaka'));
+    expect(find.text('Move 1 district?'), findsOneWidget);
+    expect(repo.assigned, isEmpty);
+    await _tap(t, _button('Move'));
+    expect(repo.assigned.single.$1, 2);
+    expect(repo.assigned.single.$2, [14, 19, 20]);
   });
 
-  testWidgets('remove charge deletes only districts that have one', (t) async {
-    final repo = _Repo([_rate(1, 150), _rate(2, 80, district: 14)]);
-    await _pump(t, repo);
-    await t.pumpAndSettle();
-    await t.tap(find.text('Select all 3'));
-    await t.pumpAndSettle();
-    await t.tap(find.text('Remove charge'));
-    await t.pumpAndSettle();
-    expect(find.text('Remove 1 district charge?'), findsOneWidget);
-    await t.tap(find.widgetWithText(FilledButton, 'Remove'));
-    await t.pumpAndSettle();
-    expect(repo.deleted, [2]);
+  testWidgets('removes the method only from districts that have one', (
+    t,
+  ) async {
+    final repo = _Repo();
+    await _pump(t, repo, '/shipping/districts');
+    await _tap(t, find.text('Select all 3'));
+    await _tap(t, find.text('Remove'));
+    await _tap(t, _button('Remove'));
+    expect(repo.removed, [14]);
   });
 
-  testWidgets('sets the default charge', (t) async {
-    final repo = _Repo([]);
-    await _pump(t, repo);
-    await t.pumpAndSettle();
-    await t.tap(find.text('Set default'));
-    await t.pumpAndSettle();
-    await t.enterText(find.byType(TextFormField), '150');
-    await t.tap(find.widgetWithText(FilledButton, 'Save'));
-    await t.pumpAndSettle();
-    expect(repo.saved.single, (null, null, null, 150.0));
-    expect(find.text('৳150'), findsOneWidget);
+  testWidgets('districts that cannot be read leave the home screen alone', (
+    t,
+  ) async {
+    final repo = _Repo()..loadFailure = const NetworkFailure();
+    await _pump(t, repo, '/home');
+    expect(t.takeException(), isNull);
+    expect(find.byType(ListTile), findsNothing);
   });
 
-  testWidgets('gives an area its own charge, then changes it', (t) async {
-    final repo = _Repo([_rate(2, 80, district: 14)]);
-    await _pump(t, repo);
-    await t.pumpAndSettle();
-    await t.tap(find.text('Dhaka'));
-    await t.pumpAndSettle();
-    expect(find.text('Mirpur'), findsOneWidget);
-    expect(find.text('District charge'), findsOneWidget);
-    await t.tap(find.text('Mirpur'));
-    await t.pumpAndSettle();
-    await t.enterText(find.byType(TextFormField), '60');
-    await t.tap(find.widgetWithText(FilledButton, 'Save'));
-    await t.pumpAndSettle();
-    expect(repo.saved.last, (null, 14, 6, 60.0));
-    expect(find.text('Own charge'), findsWidgets);
-    // Changing it now replaces the existing charge.
-    await t.tap(find.text('Mirpur'));
-    await t.pumpAndSettle();
-    await t.enterText(find.byType(TextFormField), '70');
-    await t.tap(find.widgetWithText(FilledButton, 'Save'));
-    await t.pumpAndSettle();
-    expect(repo.saved.last, (99, 14, 6, 70.0));
-  });
-
-  testWidgets('adds a method and opens its charges', (t) async {
-    final repo = _Repo([]);
-    await _pump(t, repo, at: '/shipping');
-    await t.pumpAndSettle();
-    expect(find.text('Standard delivery'), findsOneWidget);
-    await t.tap(find.text('Add method'));
-    await t.pumpAndSettle();
-    await t.enterText(
-      find.widgetWithText(TextFormField, 'Name *'),
-      'Home delivery',
-    );
-    await t.tap(find.widgetWithText(FilledButton, 'Save'));
-    await t.pumpAndSettle();
-    expect(repo.savedMethods.single.$1, isNull);
-    expect(repo.savedMethods.single.$2.name, 'Home delivery');
-    expect(find.text('Default charge'), findsOneWidget);
+  testWidgets('home warns about published districts without a method', (
+    t,
+  ) async {
+    await _pump(t, _Repo(), '/home');
+    // Bhola is unpublished, so only Gazipur counts.
+    await _tap(t, find.text('1 district without a shipping method'));
+    expect(find.text('Gazipur'), findsOneWidget);
+    expect(find.text('Dhaka'), findsNothing);
   });
 }

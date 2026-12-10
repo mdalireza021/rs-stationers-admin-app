@@ -1,37 +1,46 @@
 import '../../../../core/result.dart';
+import '../entities/shipping_district.dart';
 import '../entities/shipping_method.dart';
-import '../entities/shipping_rate.dart';
 
 abstract class ShippingRepository {
-  Future<Result<List<ShippingMethod>>> getMethods();
-
-  /// Creates a method ([id] null) or replaces one.
-  Future<Result<ShippingMethod>> saveMethod(int? id, ShippingMethodInput input);
-
-  /// Deletes the method and every charge of it.
-  Future<Result<void>> deleteMethod(int id);
-
-  /// Every charge of [methodId].
-  Future<Result<List<ShippingRate>>> getRates(int methodId);
-
-  /// Creates a charge ([rateId] null) or replaces one. [districtId] null is
-  /// the default charge; [cityId] null covers the whole district.
-  Future<Result<ShippingRate>> saveRate({
-    int? rateId,
-    required int methodId,
-    required int? districtId,
-    required int? cityId,
-    required double rate,
+  Future<Result<List<ShippingMethod>>> getMethods({
+    bool includeArchived = false,
   });
 
-  Future<Result<void>> deleteRate(int rateId);
+  Future<Result<ShippingMethod>> getMethod(int id);
 
-  /// One charge for up to 500 districts. With [removeAreaRates] the area
-  /// charges inside them are deleted too.
-  Future<Result<DistrictRatesResult>> setDistrictRates({
-    required int methodId,
-    required List<int> districtIds,
-    required double rate,
-    required bool removeAreaRates,
+  Future<Result<ShippingMethod>> createMethod(
+    ShippingMethodInput input,
+    double charge,
+  );
+
+  /// Replaces everything but the charge.
+  Future<Result<ShippingMethod>> updateMethod(
+    int id,
+    ShippingMethodInput input,
+  );
+
+  Future<Result<ShippingMethod>> setActive(int id, bool active);
+
+  /// Refused if the charge is no longer at [expectedPriceVersion].
+  Future<Result<void>> changeCharge(
+    int id,
+    double charge, {
+    required int expectedPriceVersion,
   });
+
+  /// Newest first.
+  Future<Result<List<PriceChange>>> getPriceHistory(int id);
+
+  /// Permanent. Refused while the method has districts.
+  Future<Result<void>> archiveMethod(int id);
+
+  Future<Result<List<ShippingDistrict>>> getDistricts({
+    bool unmappedOnly = false,
+  });
+
+  /// Adds up to 500 districts to a method, moving those on another one.
+  Future<Result<void>> assignDistricts(int methodId, List<int> districtIds);
+
+  Future<Result<void>> removeDistrict(int districtId);
 }

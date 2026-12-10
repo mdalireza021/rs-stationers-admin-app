@@ -330,7 +330,7 @@ void main() {
 
       expect(repo.imports, [true, false]);
       expect(find.text('Imported'), findsOneWidget);
-      expect(find.textContaining('Check shipping rates'), findsOneWidget);
+      expect(find.textContaining('no shipping method'), findsOneWidget);
 
       await t.tap(find.text('Back to districts'));
       await t.pumpAndSettle();

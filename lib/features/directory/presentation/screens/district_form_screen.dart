@@ -209,7 +209,7 @@ class _DistrictFormState extends ConsumerState<_DistrictForm>
             ),
             SwitchField(
               label: 'Published',
-              description: 'Hidden districts cannot be chosen for an address or a shipping rate',
+              description: 'Hidden districts cannot be chosen for an address',
               value: _published,
               onChanged: (v) {
                 setState(() => _published = v);

@@ -10,7 +10,7 @@ class PlaceInput {
   final String name;
 
   /// Unpublished places are hidden from customers and cannot be chosen for an
-  /// address or a shipping rate.
+  /// address.
   final bool published;
 
   /// Lowest first.

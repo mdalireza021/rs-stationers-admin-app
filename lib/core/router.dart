@@ -24,7 +24,8 @@ import '../features/push/domain/entities/push.dart';
 import '../features/push/presentation/screens/push_detail_screen.dart';
 import '../features/push/presentation/screens/push_event_form_screen.dart';
 import '../features/push/presentation/screens/push_template_form_screen.dart';
-import '../features/shipping/presentation/screens/shipping_charges_screen.dart';
+import '../features/shipping/presentation/screens/shipping_districts_screen.dart';
+import '../features/shipping/presentation/screens/shipping_method_screen.dart';
 import '../shell/areas.dart';
 import '../shell/home_shell.dart';
 
@@ -99,11 +100,22 @@ final routerProvider = Provider<GoRouter>((ref) {
         ),
       ),
       GoRoute(
+        path: '/shipping/districts',
+        parentNavigatorKey: rootNavigatorKey,
+        pageBuilder: (context, state) => MaterialPage(
+          key: state.pageKey,
+          child: ShippingDistrictsScreen(
+            methodId: int.tryParse(state.uri.queryParameters['method'] ?? ''),
+            unmappedOnly: state.uri.queryParameters['unmapped'] == 'true',
+          ),
+        ),
+      ),
+      GoRoute(
         path: '/shipping/:id',
         parentNavigatorKey: rootNavigatorKey,
         pageBuilder: (context, state) => MaterialPage(
           key: state.pageKey,
-          child: ShippingChargesScreen(methodId: _intParam(state, 'id')),
+          child: ShippingMethodScreen(methodId: _intParam(state, 'id')),
         ),
       ),
       GoRoute(

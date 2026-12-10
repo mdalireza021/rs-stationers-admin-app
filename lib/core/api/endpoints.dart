@@ -75,11 +75,17 @@ abstract final class Endpoints {
   static const pushSettings = '$settings/push';
   static const shippingMethods = '/admin/shipping/methods';
   static String shippingMethod(int id) => '$shippingMethods/$id';
-  static const shippingRates = '/admin/shipping/rates';
-  static String shippingRate(int id) => '$shippingRates/$id';
+  static String shippingMethodStatus(int id) => '${shippingMethod(id)}/status';
+  static String shippingMethodCharge(int id) => '${shippingMethod(id)}/charge';
+  static String shippingPriceHistory(int id) =>
+      '${shippingMethod(id)}/price-history';
+  static String shippingMethodDistricts(int id) =>
+      '${shippingMethod(id)}/districts';
 
-  /// One charge for many districts (creates or replaces).
-  static const shippingDistrictRates = '$shippingRates/districts';
+  /// Every district with the shipping method it belongs to.
+  static const shippingDistricts = '/admin/shipping/districts';
+  static String shippingDistrict(int districtId) =>
+      '$shippingDistricts/$districtId';
   static const districts = '/admin/directory/districts';
   static String district(int districtId) => '$districts/$districtId';
   static String districtCities(int districtId) =>

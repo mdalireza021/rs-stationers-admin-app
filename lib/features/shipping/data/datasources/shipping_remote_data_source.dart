@@ -2,102 +2,101 @@ import 'package:dio/dio.dart';
 
 import '../../../../core/api/api_client.dart';
 import '../../../../core/api/endpoints.dart';
-import '../../../../core/api/paged.dart';
+import '../../domain/entities/shipping_district.dart';
 import '../../domain/entities/shipping_method.dart';
-import '../../domain/entities/shipping_rate.dart';
 import '../models/shipping_method_model.dart';
-import '../models/shipping_rate_model.dart';
 
 class ShippingRemoteDataSource {
   ShippingRemoteDataSource(this._dio);
   final Dio _dio;
 
-  Future<List<ShippingMethodModel>> getMethods() async {
-    final res = await _dio.get(Endpoints.shippingMethods);
-    return (unwrap(res) as List)
-        .map((e) => ShippingMethodModel.fromJson(e as Map<String, dynamic>))
-        .toList();
-  }
+  List<T> _list<T>(
+    Response<dynamic> res,
+    T Function(Map<String, dynamic>) fromJson,
+  ) => [
+    for (final e in unwrap(res) as List) fromJson(e as Map<String, dynamic>),
+  ];
 
-  /// Creates a method ([id] null) or replaces one.
-  Future<ShippingMethodModel> saveMethod(
-    int? id,
+  ShippingMethod _method(Response<dynamic> res) =>
+      shippingMethodFromJson(unwrap(res) as Map<String, dynamic>);
+
+  Future<List<ShippingMethod>> getMethods({
+    bool includeArchived = false,
+  }) async => _list(
+    await _dio.get(
+      Endpoints.shippingMethods,
+      queryParameters: {if (includeArchived) 'includeArchived': true},
+    ),
+    shippingMethodFromJson,
+  );
+
+  Future<ShippingMethod> getMethod(int id) async =>
+      _method(await _dio.get(Endpoints.shippingMethod(id)));
+
+  Future<ShippingMethod> createMethod(
     ShippingMethodInput input,
-  ) async {
-    final body = shippingMethodInputToJson(input);
-    final res = id == null
-        ? await _dio.post(Endpoints.shippingMethods, data: body)
-        : await _dio.put(Endpoints.shippingMethod(id), data: body);
-    return ShippingMethodModel.fromJson(unwrap(res) as Map<String, dynamic>);
-  }
+    double charge,
+  ) async => _method(
+    await _dio.post(
+      Endpoints.shippingMethods,
+      data: {...shippingMethodInputToJson(input), 'charge': charge},
+    ),
+  );
 
-  /// Deletes the method and every charge of it.
-  Future<void> deleteMethod(int id) async =>
+  Future<ShippingMethod> updateMethod(
+    int id,
+    ShippingMethodInput input,
+  ) async => _method(
+    await _dio.put(
+      Endpoints.shippingMethod(id),
+      data: shippingMethodInputToJson(input),
+    ),
+  );
+
+  Future<ShippingMethod> setActive(int id, bool active) async => _method(
+    await _dio.patch(
+      Endpoints.shippingMethodStatus(id),
+      data: {'active': active},
+    ),
+  );
+
+  Future<void> changeCharge(
+    int id,
+    double charge, {
+    required int expectedPriceVersion,
+  }) async => unwrap(
+    await _dio.put(
+      Endpoints.shippingMethodCharge(id),
+      data: {'charge': charge, 'expectedPriceVersion': expectedPriceVersion},
+    ),
+  );
+
+  Future<List<PriceChange>> getPriceHistory(int id) async => _list(
+    await _dio.get(Endpoints.shippingPriceHistory(id)),
+    priceChangeFromJson,
+  );
+
+  Future<void> archiveMethod(int id) async =>
       unwrap(await _dio.delete(Endpoints.shippingMethod(id)));
 
-  /// Every charge of [methodId], all pages of them (the API pages at most 100).
-  Future<List<ShippingRate>> getAllRates(int methodId) async {
-    final out = <ShippingRate>[];
-    var page = 1;
-    while (true) {
-      final res = await _dio.get(
-        Endpoints.shippingRates,
-        queryParameters: {
-          'shippingMethodId': methodId,
-          'pageNumber': page,
-          'pageSize': 100,
-        },
+  Future<List<ShippingDistrict>> getDistricts({
+    bool unmappedOnly = false,
+  }) async => _list(
+    await _dio.get(
+      Endpoints.shippingDistricts,
+      queryParameters: {if (unmappedOnly) 'unmapped': true},
+    ),
+    shippingDistrictFromJson,
+  );
+
+  Future<void> assignDistricts(int methodId, List<int> districtIds) async =>
+      unwrap(
+        await _dio.put(
+          Endpoints.shippingMethodDistricts(methodId),
+          data: {'districtIds': districtIds},
+        ),
       );
-      final p = Paged.fromJson(
-        unwrap(res) as Map<String, dynamic>,
-        shippingRateFromJson,
-      );
-      out.addAll(p.items);
-      if (!p.hasMore || p.items.isEmpty) return out;
-      page++;
-    }
-  }
 
-  /// Creates a charge ([rateId] null) or replaces one. [districtId] null is
-  /// the method's default; [cityId] null is the whole district.
-  Future<ShippingRate> saveRate({
-    int? rateId,
-    required int methodId,
-    required int? districtId,
-    required int? cityId,
-    required double rate,
-  }) async {
-    final body = {
-      'shippingMethodId': methodId,
-      'districtId': districtId,
-      'cityId': districtId == null ? null : cityId,
-      'rate': rate,
-    };
-    final res = rateId == null
-        ? await _dio.post(Endpoints.shippingRates, data: body)
-        : await _dio.put(Endpoints.shippingRate(rateId), data: body);
-    return shippingRateFromJson(unwrap(res) as Map<String, dynamic>);
-  }
-
-  Future<void> deleteRate(int rateId) async =>
-      unwrap(await _dio.delete(Endpoints.shippingRate(rateId)));
-
-  /// One charge for up to 500 districts; creates or replaces each.
-  Future<DistrictRatesResult> setDistrictRates({
-    required int methodId,
-    required List<int> districtIds,
-    required double rate,
-    required bool removeAreaRates,
-  }) async {
-    final res = await _dio.put(
-      Endpoints.shippingDistrictRates,
-      data: {
-        'shippingMethodId': methodId,
-        'districtIds': districtIds,
-        'rate': rate,
-        'removeAreaRates': removeAreaRates,
-      },
-    );
-    return districtRatesResultFromJson(unwrap(res) as Map<String, dynamic>);
-  }
+  Future<void> removeDistrict(int districtId) async =>
+      unwrap(await _dio.delete(Endpoints.shippingDistrict(districtId)));
 }

@@ -336,9 +336,8 @@ class _ShippingReminder extends StatelessWidget {
           const SizedBox(width: Gap.sm + 4),
           Expanded(
             child: Text(
-              'Check shipping rates for the new districts: a shipping method '
-              'with no default rate does not deliver to a district without its '
-              'own rate.',
+              'New districts have no shipping method: customers there cannot '
+              'order until you assign one under Shipping.',
               style: TextStyle(color: s.onTertiaryContainer),
             ),
           ),

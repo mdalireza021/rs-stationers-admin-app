@@ -1,140 +1,132 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/ui/forms/forms.dart';
 import '../../../../core/ui/tokens.dart';
+import '../../../../core/ui/widgets.dart';
+import '../../domain/usecases/shipping_use_cases.dart';
+import '../providers/shipping_providers.dart';
+import 'charge_field.dart';
+import 'charge_format.dart';
 
-/// What the admin entered in [showChargeDialog].
-class ChargeInput {
-  const ChargeInput(this.rate, {this.removeAreaRates = false});
-  final double rate;
-  final bool removeAreaRates;
-}
-
-/// Asks for a delivery charge in Taka (0 to 1,000,000, at most 2 decimals).
-/// With [offerReplaceAreas] it also shows "Also replace area charges".
-Future<ChargeInput?> showChargeDialog(
+/// Changes the charge of one method. It sends the version it shows, so a
+/// change made meanwhile by someone else is not overwritten: the new charge is
+/// then loaded and the admin decides again.
+Future<void> showChangeChargeDialog(
   BuildContext context, {
-  required String title,
-  String? message,
-  double? initial,
-  bool offerReplaceAreas = false,
-}) => showDialog<ChargeInput>(
+  required int methodId,
+}) => showDialog<void>(
   context: context,
-  builder: (_) => _ChargeDialog(
-    title: title,
-    message: message,
-    initial: initial,
-    offerReplaceAreas: offerReplaceAreas,
-  ),
+  builder: (_) => _ChangeChargeDialog(methodId),
 );
 
-/// Null when [v] is a valid charge, else the reason.
-String? validateCharge(String? v) {
-  final t = (v ?? '').trim();
-  if (t.isEmpty) return 'Required';
-  final n = double.tryParse(t);
-  if (n == null) return 'Enter a number';
-  if (n < 0) return 'Not below 0';
-  if (n > 1000000) return 'Not above 1,000,000';
-  if (RegExp(r'\.\d{3,}$').hasMatch(t)) return 'At most 2 decimals';
-  return null;
-}
-
-class _ChargeDialog extends StatefulWidget {
-  const _ChargeDialog({
-    required this.title,
-    this.message,
-    this.initial,
-    required this.offerReplaceAreas,
-  });
-  final String title;
-  final String? message;
-  final double? initial;
-  final bool offerReplaceAreas;
+class _ChangeChargeDialog extends ConsumerStatefulWidget {
+  const _ChangeChargeDialog(this.methodId);
+  final int methodId;
 
   @override
-  State<_ChargeDialog> createState() => _ChargeDialogState();
+  ConsumerState<_ChangeChargeDialog> createState() =>
+      _ChangeChargeDialogState();
 }
 
-class _ChargeDialogState extends State<_ChargeDialog> {
-  final _form = GlobalKey<FormState>();
-  late final _rate = TextEditingController(
-    text: widget.initial == null
-        ? ''
-        : widget.initial == widget.initial!.roundToDouble()
-        ? widget.initial!.toStringAsFixed(0)
-        : widget.initial!.toStringAsFixed(2),
-  );
-  bool _replaceAreas = false;
+class _ChangeChargeDialogState extends ConsumerState<_ChangeChargeDialog>
+    with FormSubmitMixin<_ChangeChargeDialog> {
+  final _charge = TextEditingController();
+
+  @override
+  String get fallbackLocation => '/shipping';
+
+  @override
+  Iterable<String> get serverFieldKeys => const ['charge'];
 
   @override
   void dispose() {
-    _rate.dispose();
+    _charge.dispose();
     super.dispose();
   }
 
-  void _ok() {
-    if (!(_form.currentState?.validate() ?? false)) return;
-    Navigator.pop(
-      context,
-      ChargeInput(
-        double.parse(_rate.text.trim()),
-        removeAreaRates: _replaceAreas,
+  Future<void> _save(int shownVersion) async {
+    await submit<void>(
+      () => ref.read(changeChargeUseCaseProvider)(
+        ChangeChargeParams(
+          methodId: widget.methodId,
+          charge: double.parse(_charge.text.trim()),
+          expectedPriceVersion: shownVersion,
+        ),
       ),
+      successMessage: 'Charge saved',
+      leaveOnSuccess: false,
+      onSuccess: (_) {
+        invalidateShipping(ref);
+        Navigator.pop(context);
+      },
     );
+    // Refused: show what the method charges now.
+    if (mounted && failure != null) invalidateShipping(ref);
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: Text(widget.title),
-    scrollable: true,
-    content: SizedBox(
-      width: 420,
-      child: Form(
-        key: _form,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (widget.message != null) ...[
-              Text(widget.message!),
-              const SizedBox(height: Gap.md),
-            ],
-            AppTextField(
-              controller: _rate,
-              label: 'Delivery charge',
-              required: true,
-              numeric: true,
-              prefixText: '৳ ',
-              helper: '0 for free delivery.',
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
-              validator: validateCharge,
-              onFieldSubmitted: (_) => _ok(),
+  Widget build(BuildContext context) {
+    final async = ref.watch(shippingMethodProvider(widget.methodId));
+    final method = async.isLoading || !async.hasValue
+        ? null
+        : async.requireValue;
+    return UnsavedChangesGuard(
+      dirty: dirty,
+      onLeave: () => Navigator.pop(context),
+      child: AlertDialog(
+        title: const Text('Change charge'),
+        scrollable: true,
+        content: SizedBox(
+          width: 420,
+          child: Form(
+            key: formKey,
+            onChanged: markDirty,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (failure != null) FailureBanner(failure!),
+                if (async.hasError && !async.isLoading)
+                  TextButton.icon(
+                    onPressed: () => invalidateShipping(ref),
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('Could not load the charge. Retry'),
+                  ),
+                Text(
+                  method == null
+                      ? 'Loading the current charge…'
+                      : 'Now ${formatCharge(method.charge)} '
+                            '(version ${method.priceVersion}). Placed orders '
+                            'keep their charge; customers in checkout are asked '
+                            'to confirm the new one.',
+                ),
+                const SizedBox(height: Gap.md),
+                ChargeField(
+                  controller: _charge,
+                  label: 'New charge',
+                  enabled: !saving,
+                  serverError: fieldError('charge'),
+                  onSubmitted: method == null
+                      ? null
+                      : () => _save(method.priceVersion),
+                ),
+              ],
             ),
-            if (widget.offerReplaceAreas) ...[
-              const SizedBox(height: Gap.md),
-              SwitchField(
-                label: 'Also replace area charges',
-                description: _replaceAreas
-                    ? 'Areas in these districts lose their own charge and '
-                          'use this one.'
-                    : 'Areas with their own charge keep charging it.',
-                value: _replaceAreas,
-                onChanged: (v) => setState(() => _replaceAreas = v),
-              ),
-            ],
-          ],
+          ),
         ),
+        actions: [
+          TextButton(
+            onPressed: saving ? null : () => Navigator.maybePop(context),
+            child: const Text('Cancel'),
+          ),
+          SubmitButton(
+            label: 'Save',
+            busy: saving,
+            onPressed: method == null ? null : () => _save(method.priceVersion),
+          ),
+        ],
       ),
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: const Text('Cancel'),
-      ),
-      FilledButton(onPressed: _ok, child: const Text('Save')),
-    ],
-  );
+    );
+  }
 }
