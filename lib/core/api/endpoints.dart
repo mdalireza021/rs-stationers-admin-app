@@ -79,5 +79,6 @@ abstract final class Endpoints {
 
   // System
   static const activityLog = '/admin/activity-log';
+  static String activityLogEntry(int id) => '$activityLog/$id';
   static const systemInfo = '/admin/maintenance/system-info';
 }

@@ -19,4 +19,15 @@ class ActivityLogRemoteDataSource {
       ActivityLogEntryModel.fromJson,
     );
   }
+
+  Future<ActivityLogDetailModel> getActivityLogEntry(int id) async {
+    final res = await _dio.get(Endpoints.activityLogEntry(id));
+    return ActivityLogDetailModel.fromJson(unwrap(res) as Map<String, dynamic>);
+  }
+
+  Future<int> clear() async {
+    final res = await _dio.delete(Endpoints.activityLog);
+    return ((unwrap(res) as Map<String, dynamic>)['deletedCount'] as num)
+        .toInt();
+  }
 }

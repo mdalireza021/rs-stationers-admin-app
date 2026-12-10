@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/providers.dart';
+import '../../../../core/result.dart';
 import '../../../../core/api/paged.dart';
 import '../../../../core/ui/paged_list.dart';
 import '../../data/datasources/activity_log_remote_data_source.dart';
@@ -25,7 +26,32 @@ class ActivityLogController extends PagedController<ActivityLogEntry> {
       (await ref.read(getActivityLogUseCaseProvider)(params)).getOrThrow();
 }
 
+final getActivityLogEntryUseCaseProvider = Provider(
+  (ref) => GetActivityLogEntryUseCase(ref.watch(activityLogRepositoryProvider)),
+);
+
+final clearActivityLogUseCaseProvider = Provider(
+  (ref) => ClearActivityLogUseCase(ref.watch(activityLogRepositoryProvider)),
+);
+
+final activityLogEntryProvider = FutureProvider.autoDispose
+    .family<ActivityLogDetail, int>(
+      (ref, id) async =>
+          (await ref.watch(getActivityLogEntryUseCaseProvider)(id))
+              .getOrThrow(),
+    );
+
 final activityLogControllerProvider =
     AsyncNotifierProvider<ActivityLogController, PagedState<ActivityLogEntry>>(
       ActivityLogController.new,
     );
+
+/// Deletes every entry, then reloads the list (the clearing is itself logged,
+/// so one entry remains). The result carries how many were deleted.
+Future<Result<int>> clearActivityLog(WidgetRef ref) async {
+  final r = await ref.read(clearActivityLogUseCaseProvider)(const NoParams());
+  if (r is Ok<int>) {
+    await ref.read(activityLogControllerProvider.notifier).refresh();
+  }
+  return r;
+}

@@ -18,6 +18,8 @@ import '../features/directory/presentation/screens/directory_import_screen.dart'
 import '../features/directory/presentation/screens/district_form_screen.dart';
 import '../features/home_sliders/presentation/screens/slider_form_screen.dart';
 import '../features/products/presentation/screens/product_form_screen.dart';
+import '../features/activity_log/domain/entities/activity_log_entry.dart';
+import '../features/activity_log/presentation/screens/activity_log_detail_screen.dart';
 import '../features/shipping/presentation/screens/shipping_charges_screen.dart';
 import '../shell/areas.dart';
 import '../shell/home_shell.dart';
@@ -126,6 +128,20 @@ final routerProvider = Provider<GoRouter>((ref) {
             addressId: _intParam(state, 'addressId'),
           ),
         ),
+      ),
+      GoRoute(
+        path: '/activity/:id',
+        parentNavigatorKey: rootNavigatorKey,
+        pageBuilder: (context, state) {
+          final extra = state.extra;
+          return MaterialPage(
+            key: state.pageKey,
+            child: ActivityLogDetailScreen(
+              activityLogId: _intParam(state, 'id'),
+              entry: extra is ActivityLogEntry ? extra : null,
+            ),
+          );
+        },
       ),
       GoRoute(
         path: '/mobile-devices/:id',

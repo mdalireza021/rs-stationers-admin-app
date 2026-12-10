@@ -12,4 +12,11 @@ class ActivityLogRepositoryImpl implements ActivityLogRepository {
   @override
   Future<Result<Paged<ActivityLogEntry>>> getActivityLog(ListParams params) =>
       guard(() => _remote.getActivityLog(params));
+
+  @override
+  Future<Result<ActivityLogDetail>> getActivityLogEntry(int id) =>
+      guard(() => _remote.getActivityLogEntry(id));
+
+  @override
+  Future<Result<int>> clearActivityLog() => guard(_remote.clear);
 }
