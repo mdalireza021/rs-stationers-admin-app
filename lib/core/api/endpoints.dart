@@ -52,6 +52,18 @@ abstract final class Endpoints {
   static String mobileDevice(int id) => '$mobileDevices/$id';
   static const firebaseServiceAccount = '/admin/firebase-service-account';
 
+  // Push notifications
+  static const pushItemTypes = '/admin/push/item-types';
+  static const pushEventTemplates = '/admin/push/event-templates';
+  static String pushEventTemplate(String event) =>
+      '$pushEventTemplates/${Uri.encodeComponent(event)}';
+  static const pushTemplates = '/admin/push/templates';
+  static String pushTemplate(int id) => '$pushTemplates/$id';
+  static const pushAudience = '/admin/push/audience';
+  static const pushSend = '/admin/push/send';
+  static String pushContinue(int id) => '/admin/push/$id/continue';
+  static const pushHistory = '/admin/push/history';
+
   // Pictures
   static const pictures = '/admin/pictures';
 
@@ -60,6 +72,7 @@ abstract final class Endpoints {
   static const appLandingSettings = '$settings/app-landing';
   static const storefrontSettings = '$settings/storefront';
   static const addressSettings = '$settings/address';
+  static const pushSettings = '$settings/push';
   static const shippingMethods = '/admin/shipping/methods';
   static String shippingMethod(int id) => '$shippingMethods/$id';
   static const shippingRates = '/admin/shipping/rates';

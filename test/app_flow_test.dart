@@ -127,7 +127,7 @@ void main() {
       expect(auth.saved, 'tok');
       expect(find.text("Today's orders"), findsOneWidget);
       expect(find.textContaining('RS-000001'), findsOneWidget);
-      expect(adminAreas, hasLength(21));
+      expect(adminAreas, hasLength(23));
       // The menu lists every area (some are below the fold of the side list).
       for (final a in adminAreas.take(8)) {
         expect(find.text(a.title), findsWidgets);

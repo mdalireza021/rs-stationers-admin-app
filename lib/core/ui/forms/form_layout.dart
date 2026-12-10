@@ -193,13 +193,17 @@ class AppFormScaffold extends StatelessWidget {
                             ),
                             const SizedBox(width: Gap.sm + 4),
                           ],
-                          Text(
-                            m.label,
-                            style: m.destructive
-                                ? TextStyle(
-                                    color: Theme.of(context).colorScheme.error,
-                                  )
-                                : null,
+                          Flexible(
+                            child: Text(
+                              m.label,
+                              style: m.destructive
+                                  ? TextStyle(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .error,
+                                    )
+                                  : null,
+                            ),
                           ),
                         ],
                       ),

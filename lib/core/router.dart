@@ -20,6 +20,10 @@ import '../features/home_sliders/presentation/screens/slider_form_screen.dart';
 import '../features/products/presentation/screens/product_form_screen.dart';
 import '../features/activity_log/domain/entities/activity_log_entry.dart';
 import '../features/activity_log/presentation/screens/activity_log_detail_screen.dart';
+import '../features/push/domain/entities/push.dart';
+import '../features/push/presentation/screens/push_detail_screen.dart';
+import '../features/push/presentation/screens/push_event_form_screen.dart';
+import '../features/push/presentation/screens/push_template_form_screen.dart';
 import '../features/shipping/presentation/screens/shipping_charges_screen.dart';
 import '../shell/areas.dart';
 import '../shell/home_shell.dart';
@@ -222,6 +226,45 @@ final routerProvider = Provider<GoRouter>((ref) {
           key: state.pageKey,
           child: SliderFormScreen(sliderId: _intParam(state, 'id')),
         ),
+      ),
+      GoRoute(
+        path: '/push/templates/new',
+        parentNavigatorKey: rootNavigatorKey,
+        pageBuilder: (context, state) => MaterialPage(
+          key: state.pageKey,
+          child: const PushTemplateFormScreen(),
+        ),
+      ),
+      GoRoute(
+        path: '/push/templates/:id',
+        parentNavigatorKey: rootNavigatorKey,
+        pageBuilder: (context, state) => MaterialPage(
+          key: state.pageKey,
+          child: PushTemplateFormScreen(templateId: _intParam(state, 'id')),
+        ),
+      ),
+      GoRoute(
+        path: '/push/order-events/:event',
+        parentNavigatorKey: rootNavigatorKey,
+        pageBuilder: (context, state) => MaterialPage(
+          key: state.pageKey,
+          child: PushEventFormScreen(
+            event: state.pathParameters['event'] ?? '',
+          ),
+        ),
+      ),
+      GoRoute(
+        path: '/push/history/:id',
+        parentNavigatorKey: rootNavigatorKey,
+        pageBuilder: (context, state) {
+          final extra = state.extra;
+          return MaterialPage(
+            key: state.pageKey,
+            child: PushDetailScreen(
+              push: extra is PushNotification ? extra : null,
+            ),
+          );
+        },
       ),
       GoRoute(
         path: '/products/new',

@@ -17,6 +17,8 @@ import '../features/mobile_devices/presentation/screens/mobile_devices_screen.da
 import '../features/orders/presentation/screens/orders_screen.dart';
 import '../features/pictures/presentation/screens/pictures_screen.dart';
 import '../features/products/presentation/screens/products_screen.dart';
+import '../features/push/presentation/screens/push_screen.dart';
+import '../features/push/presentation/screens/push_settings_screen.dart';
 import '../features/reports/presentation/screens/dashboard_screen.dart';
 import '../features/settings/presentation/screens/settings_screen.dart';
 import '../features/shipping/presentation/screens/shipping_screen.dart';
@@ -55,7 +57,7 @@ class AdminArea {
   final WidgetBuilder builder;
 }
 
-/// All 21 areas of the admin API. Administrators hold every permission today;
+/// All 23 areas of the admin API. Administrators hold every permission today;
 /// areas whose [AdminArea.permission] the server refuses are hidden (see
 /// `core/permissions.dart`).
 final adminAreas = <AdminArea>[
@@ -172,6 +174,14 @@ final adminAreas = <AdminArea>[
     (_) => const MobileDevicesScreen(),
   ),
   AdminArea(
+    '/push',
+    'Push notifications',
+    Icons.campaign_outlined,
+    NavGroup.mobileApi,
+    'ManagePush',
+    (_) => const PushScreen(),
+  ),
+  AdminArea(
     '/shipping',
     'Shipping',
     Icons.local_shipping_outlined,
@@ -202,6 +212,14 @@ final adminAreas = <AdminArea>[
     NavGroup.settings,
     'ManageSettings',
     (_) => const AddressSettingsScreen(),
+  ),
+  AdminArea(
+    '/push-settings',
+    'Push settings',
+    Icons.notifications_active_outlined,
+    NavGroup.settings,
+    'ManageSettings',
+    (_) => const PushSettingsScreen(),
   ),
   AdminArea(
     '/emails',
