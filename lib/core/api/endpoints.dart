@@ -46,6 +46,13 @@ abstract final class Endpoints {
   static String orderInvoice(int id) => '${order(id)}/invoice';
   static const ordersExport = '$orders/export';
 
+  // Coupons
+  static const coupons = '/admin/coupons';
+  static String coupon(String id) => '$coupons/$id';
+  static String couponStatus(String id) => '${coupon(id)}/status';
+  static String couponRedemptions(String id) => '${coupon(id)}/redemptions';
+  static String couponStatistics(String id) => '${coupon(id)}/statistics';
+
   // Customers and sales
   static const customers = '/admin/customers';
   static String customer(int id) => '$customers/$id';
