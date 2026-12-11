@@ -54,7 +54,6 @@ abstract final class Endpoints {
       '${customerAddresses(id)}/$addressId';
   static const customersExport = '$customers/export';
   static const shoppingCarts = '/admin/shopping-carts';
-  static const discounts = '/admin/discounts';
 
   // Content and messaging
   static const topics = '/admin/topics';

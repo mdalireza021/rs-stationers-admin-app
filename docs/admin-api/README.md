@@ -90,7 +90,6 @@ Error (any non-2xx status; `errors` lists field-level problems when there are an
 - [Current carts](current-carts.md): 1 endpoints
 - [Shipping](shipping.md): 10 endpoints
 - [Orders](orders.md): 12 endpoints
-- [Discounts](discounts.md): 6 endpoints
 - [Pictures](pictures.md): 1 endpoints
 - [Directory](directory.md): 10 endpoints
 - [Maintenance](maintenance.md): 2 endpoints
@@ -193,12 +192,6 @@ Error (any non-2xx status; `errors` lists field-level problems when there are an
 | `POST`   | [`/admin/orders/{orderId}/notes`](orders.md#post-adminordersorderidnotes)                                               | Add a note to an order                       | `ManageOrders`           |
 | `PUT`    | [`/admin/orders/{orderId}/items`](orders.md#put-adminordersorderiditems)                                                | Edit an order's items                        | `ManageOrders`           |
 | `PUT`    | [`/admin/orders/{orderId}/addresses`](orders.md#put-adminordersorderidaddresses)                                        | Edit an order's addresses                    | `ManageOrders`           |
-| `GET`    | [`/admin/discounts`](discounts.md#get-admindiscounts)                                                                   | List discounts                               | `ManageDiscounts`        |
-| `POST`   | [`/admin/discounts`](discounts.md#post-admindiscounts)                                                                  | Create a discount                            | `ManageDiscounts`        |
-| `GET`    | [`/admin/discounts/{discountId}`](discounts.md#get-admindiscountsdiscountid)                                            | Get a discount                               | `ManageDiscounts`        |
-| `PUT`    | [`/admin/discounts/{discountId}`](discounts.md#put-admindiscountsdiscountid)                                            | Replace a discount                           | `ManageDiscounts`        |
-| `DELETE` | [`/admin/discounts/{discountId}`](discounts.md#delete-admindiscountsdiscountid)                                         | Delete a discount                            | `ManageDiscounts`        |
-| `GET`    | [`/admin/discounts/{discountId}/usage`](discounts.md#get-admindiscountsdiscountidusage)                                 | List a discount's usage                      | `ManageDiscounts`        |
 | `POST`   | [`/admin/pictures`](pictures.md#post-adminpictures)                                                                     | Upload a picture                             | `ManageCatalog`          |
 | `GET`    | [`/admin/directory/districts`](directory.md#get-admindirectorydistricts)                                                | List districts                               | `ManageDirectory`        |
 | `POST`   | [`/admin/directory/districts`](directory.md#post-admindirectorydistricts)                                               | Create a district                            | `ManageDirectory`        |
