@@ -47,6 +47,14 @@ unsaved edits through `unsavedChangesProvider` so the menus can ask first.
 The theme uses **Inter** 4.1, bundled from the rsms/inter release in `assets/fonts/`
 (Regular, Medium, SemiBold and Bold) under the SIL Open Font License (`OFL.txt`).
 
+## New catalog
+
+`features/catalog_*` use the `/admin/catalog` routes (see `docs/admin-app-guide.md`;
+the full spec is at `<host>/api/docs-json`). Their ids differ from those of the
+older product, category and manufacturer routes, which home sliders and push
+notifications still use. These features have no use-case layer: providers call
+the repository.
+
 ## API notes
 
 - Base URL is set in `lib/core/config.dart`.

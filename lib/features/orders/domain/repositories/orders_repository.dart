@@ -28,6 +28,10 @@ abstract class OrdersRepository {
     bool recalculateShipping = false,
   });
 
+  /// Replaces the order's lines; stock follows. 409 when the order changed or
+  /// there is not enough stock.
+  Future<Result<void>> updateItems(int id, OrderItemsEdit edit);
+
   /// The order's PDF invoice; [orderNumber] names the file if the server
   /// does not.
   Future<Result<ExportedFile>> downloadInvoice(

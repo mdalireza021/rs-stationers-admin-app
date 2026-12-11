@@ -59,9 +59,18 @@ class OrderLine {
     required this.unitPrice,
     required this.subTotal,
     required this.discount,
+    this.variantId,
+    this.variantTitle,
+    this.attributes = const [],
   });
 
+  /// 0 for a variant of the new catalog.
   final int productId;
+  final int? variantId;
+  final String? variantTitle;
+
+  /// An old-catalog line's choices; sent back to keep the line when editing.
+  final List<({int attributeId, List<int> valueIds})> attributes;
   final String productName;
   final String? sku;
   final String attributeInfo;
@@ -69,6 +78,45 @@ class OrderLine {
   final double unitPrice;
   final double subTotal;
   final double discount;
+}
+
+/// One line of an item edit: [variantId] for a new-catalog variant, else
+/// [productId] with the line's [attributes].
+class OrderLineInput {
+  const OrderLineInput({
+    this.productId,
+    this.variantId,
+    this.attributes = const [],
+    required this.quantity,
+    this.unitPrice,
+  });
+
+  final int? productId, variantId;
+  final List<({int attributeId, List<int> valueIds})> attributes;
+  final int quantity;
+
+  /// Null keeps the price of a kept line and prices a new one now.
+  final double? unitPrice;
+}
+
+class OrderItemsEdit {
+  const OrderItemsEdit({
+    required this.updatedAt,
+    required this.lines,
+    this.recalculateShipping = false,
+    this.orderShipping,
+    this.note,
+    this.displayNoteToCustomer = false,
+  });
+
+  /// The order's `updatedAt` as read; the server refuses (409) a stale one.
+  final DateTime updatedAt;
+
+  /// Every line the order keeps or gets.
+  final List<OrderLineInput> lines;
+  final bool recalculateShipping, displayNoteToCustomer;
+  final double? orderShipping;
+  final String? note;
 }
 
 class OrderNote {

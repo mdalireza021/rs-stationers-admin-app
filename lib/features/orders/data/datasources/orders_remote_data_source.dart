@@ -53,6 +53,9 @@ class OrdersRemoteDataSource {
   Future<void> updateAddresses(int id, Map<String, dynamic> body) =>
       _dio.put(Endpoints.orderAddresses(id), data: body);
 
+  Future<void> updateItems(int id, OrderItemsEdit edit) =>
+      _dio.put(Endpoints.orderItems(id), data: orderItemsEditToJson(edit));
+
   /// The order's PDF invoice, built by the server from the order as it is now.
   Future<ExportedFile> downloadInvoice(
     int id,

@@ -13,6 +13,21 @@ abstract final class Endpoints {
   static String productStock(int id) => '${product(id)}/stock';
   static const productsExport = '$products/export';
 
+  // New catalog. Its ids are not those of the old product, category and
+  // manufacturer routes above.
+  static const catalog = '/admin/catalog';
+  static const catalogBrands = '$catalog/brands';
+  static const catalogCategories = '$catalog/categories';
+  static const catalogAttributes = '$catalog/attributes';
+  static const catalogProducts = '$catalog/products';
+  static String catalogProduct(int id) => '$catalogProducts/$id';
+  static String catalogVariants(int productId) =>
+      '${catalogProduct(productId)}/variants';
+  static String catalogVariant(int productId, int variantId) =>
+      '${catalogVariants(productId)}/$variantId';
+  static const inventory = '$catalog/inventory';
+  static const reservations = '$catalog/reservations';
+
   // Categories
   static const categories = '/admin/categories';
   static String category(int id) => '$categories/$id';
@@ -27,6 +42,7 @@ abstract final class Endpoints {
   static String orderAction(int id, String action) => '${order(id)}/$action';
   static String orderNotes(int id) => '${order(id)}/notes';
   static String orderAddresses(int id) => '${order(id)}/addresses';
+  static String orderItems(int id) => '${order(id)}/items';
   static String orderInvoice(int id) => '${order(id)}/invoice';
   static const ordersExport = '$orders/export';
 

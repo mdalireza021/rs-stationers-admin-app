@@ -2,21 +2,23 @@ import 'package:material_ui/material_ui.dart';
 
 import '../features/activity_log/presentation/screens/activity_log_screen.dart';
 import '../features/addresses/presentation/screens/address_settings_screen.dart';
-import '../features/categories/presentation/screens/categories_screen.dart';
+import '../features/catalog_attributes/presentation/screens/attributes_screen.dart';
+import '../features/catalog_groups/domain/entities/catalog_group.dart';
+import '../features/catalog_groups/presentation/screens/catalog_groups_screen.dart';
+import '../features/catalog_inventory/presentation/screens/stock_screen.dart';
+import '../features/catalog_products/presentation/screens/catalog_products_screen.dart';
 import '../features/current_carts/presentation/screens/current_carts_screen.dart';
 import '../features/customers/presentation/screens/customers_screen.dart';
 import '../features/directory/presentation/screens/directory_screen.dart';
 import '../features/discounts/presentation/screens/discounts_screen.dart';
 import '../features/home_sliders/presentation/screens/home_sliders_screen.dart';
 import '../features/maintenance/presentation/screens/maintenance_screen.dart';
-import '../features/manufacturers/presentation/screens/manufacturers_screen.dart';
 import '../features/message_queue/presentation/screens/message_queue_screen.dart';
 import '../features/message_templates/presentation/screens/message_templates_screen.dart';
 import '../features/mobile_config/presentation/screens/mobile_config_screen.dart';
 import '../features/mobile_devices/presentation/screens/mobile_devices_screen.dart';
 import '../features/orders/presentation/screens/orders_screen.dart';
 import '../features/pictures/presentation/screens/pictures_screen.dart';
-import '../features/products/presentation/screens/products_screen.dart';
 import '../features/push/presentation/screens/push_screen.dart';
 import '../features/push/presentation/screens/push_settings_screen.dart';
 import '../features/reports/presentation/screens/dashboard_screen.dart';
@@ -57,7 +59,7 @@ class AdminArea {
   final WidgetBuilder builder;
 }
 
-/// All 23 areas of the admin API. Administrators hold every permission today;
+/// All 25 areas of the admin API. Administrators hold every permission today;
 /// areas whose [AdminArea.permission] the server refuses are hidden (see
 /// `core/permissions.dart`).
 final adminAreas = <AdminArea>[
@@ -99,7 +101,7 @@ final adminAreas = <AdminArea>[
     Icons.inventory_2_outlined,
     NavGroup.catalog,
     'ManageCatalog',
-    (_) => const ProductsScreen(),
+    (_) => const CatalogProductsScreen(),
   ),
   AdminArea(
     '/categories',
@@ -107,7 +109,7 @@ final adminAreas = <AdminArea>[
     Icons.category_outlined,
     NavGroup.catalog,
     'ManageCatalog',
-    (_) => const CategoriesScreen(),
+    (_) => const CatalogGroupsScreen(kind: GroupKind.category),
   ),
   AdminArea(
     '/manufacturers',
@@ -115,7 +117,23 @@ final adminAreas = <AdminArea>[
     Icons.workspace_premium_outlined,
     NavGroup.catalog,
     'ManageCatalog',
-    (_) => const ManufacturersScreen(),
+    (_) => const CatalogGroupsScreen(kind: GroupKind.brand),
+  ),
+  AdminArea(
+    '/attributes',
+    'Attributes',
+    Icons.tune_rounded,
+    NavGroup.catalog,
+    'ManageCatalog',
+    (_) => const AttributesScreen(),
+  ),
+  AdminArea(
+    '/stock',
+    'Stock',
+    Icons.warehouse_outlined,
+    NavGroup.catalog,
+    'ManageCatalog',
+    (_) => const StockScreen(),
   ),
   AdminArea(
     '/pictures',

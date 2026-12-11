@@ -19,37 +19,26 @@ import 'package:rs_sta_admin_app/core/files/domain/transfer_control.dart';
 import 'package:rs_sta_admin_app/core/files/files_providers.dart';
 import 'package:rs_sta_admin_app/core/result.dart';
 import 'package:rs_sta_admin_app/core/ui/paged_list.dart';
-import 'package:rs_sta_admin_app/features/manufacturers/domain/entities/manufacturer_detail.dart';
-import 'package:rs_sta_admin_app/features/manufacturers/domain/entities/manufacturer_summary.dart';
-import 'package:rs_sta_admin_app/features/manufacturers/domain/repositories/manufacturers_repository.dart';
-import 'package:rs_sta_admin_app/features/manufacturers/presentation/providers/manufacturers_providers.dart';
-import 'package:rs_sta_admin_app/features/manufacturers/presentation/screens/manufacturer_form_screen.dart';
+import 'package:rs_sta_admin_app/features/catalog_groups/domain/entities/catalog_group.dart';
+import 'package:rs_sta_admin_app/features/catalog_groups/domain/repositories/catalog_groups_repository.dart';
+import 'package:rs_sta_admin_app/features/catalog_groups/presentation/providers/catalog_groups_providers.dart';
+import 'package:rs_sta_admin_app/features/catalog_groups/presentation/screens/catalog_group_form_screen.dart';
 import 'package:rs_sta_admin_app/features/pictures/domain/entities/uploaded_picture.dart';
 import 'package:rs_sta_admin_app/features/pictures/domain/repositories/pictures_repository.dart';
 import 'package:rs_sta_admin_app/features/pictures/presentation/providers/pictures_providers.dart';
 
-class _Brands implements ManufacturersRepository {
-  Result<ManufacturerDetail>? saveResult;
-  final saved = <ManufacturerInput>[];
+class _Brands implements CatalogGroupsRepository {
+  Result<CatalogGroup>? saveResult;
+  final saved = <CatalogGroup>[];
 
   @override
-  Future<Result<ManufacturerDetail>> saveManufacturer(
-    int? id,
-    ManufacturerInput input,
-  ) async {
-    saved.add(input);
-    return saveResult ??
-        Ok(ManufacturerDetail(manufacturerId: 1, input: input));
+  Future<Result<CatalogGroup>> save(GroupKind kind, CatalogGroup group) async {
+    saved.add(group);
+    return saveResult ?? Ok(group);
   }
 
   @override
-  Future<Result<ManufacturerDetail>> getManufacturer(int id) async =>
-      const Err(NotFoundFailure());
-  @override
-  Future<Result<void>> deleteManufacturer(int id) async => const Ok(null);
-  @override
-  Future<Result<List<ManufacturerSummary>>> getManufacturers() async =>
-      const Ok([]);
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 class _Picker implements FilePickerService {
@@ -98,13 +87,16 @@ Future<(_Brands, GoRouter, _SlowPictures)> _brandForm(WidgetTester t) async {
         path: '/manufacturers',
         builder: (_, _) => const Scaffold(body: Text('Brand list')),
       ),
-      GoRoute(path: '/new', builder: (_, _) => const ManufacturerFormScreen()),
+      GoRoute(
+        path: '/new',
+        builder: (_, _) => const CatalogGroupFormScreen(kind: GroupKind.brand),
+      ),
     ],
   );
   await t.pumpWidget(
     ProviderScope(
       overrides: [
-        manufacturersRepositoryProvider.overrideWithValue(brands),
+        catalogGroupsRepositoryProvider.overrideWithValue(brands),
         picturesRepositoryProvider.overrideWithValue(pictures),
         filePickerServiceProvider.overrideWithValue(_Picker()),
       ],
@@ -255,7 +247,7 @@ void main() {
     await t.pump();
     await t.tap(find.text('Save'));
     await t.pumpAndSettle();
-    expect(brands.saved.single.pictureUrl, _picture.imageUrl);
+    expect(brands.saved.single.imageUrl, _picture.imageUrl);
   });
 
   testWidgets('A5: leaving during an upload does not throw', (t) async {

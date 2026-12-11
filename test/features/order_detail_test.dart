@@ -131,6 +131,10 @@ class _Repo implements OrdersRepository {
       throw UnimplementedError();
 
   @override
+  Future<Result<void>> updateItems(int id, OrderItemsEdit edit) async =>
+      const Ok(null);
+
+  @override
   Future<Result<void>> updateAddresses(
     int id, {
     required DateTime updatedAt,

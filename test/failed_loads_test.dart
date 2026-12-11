@@ -10,13 +10,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:rs_sta_admin_app/core/providers.dart';
 import 'package:rs_sta_admin_app/features/addresses/domain/entities/address_settings.dart';
 import 'package:rs_sta_admin_app/features/addresses/presentation/widgets/address_form_fields.dart';
-import 'package:rs_sta_admin_app/features/categories/presentation/screens/category_form_screen.dart';
+import 'package:rs_sta_admin_app/features/catalog_groups/domain/entities/catalog_group.dart';
+import 'package:rs_sta_admin_app/features/catalog_groups/presentation/screens/catalog_group_form_screen.dart';
+import 'package:rs_sta_admin_app/features/catalog_products/presentation/screens/catalog_product_form_screen.dart';
+import 'package:rs_sta_admin_app/features/catalog_products/presentation/screens/catalog_products_screen.dart';
 import 'package:rs_sta_admin_app/features/customers/presentation/screens/customer_detail_screen.dart';
 import 'package:rs_sta_admin_app/features/customers/presentation/widgets/address_place_text.dart';
 import 'package:rs_sta_admin_app/features/home_sliders/presentation/screens/home_sliders_screen.dart';
 import 'package:rs_sta_admin_app/features/orders/presentation/screens/order_detail_screen.dart';
-import 'package:rs_sta_admin_app/features/products/presentation/screens/product_form_screen.dart';
-import 'package:rs_sta_admin_app/features/products/presentation/screens/products_screen.dart';
 
 /// Answers the paths in [ok]; every other request fails with a 500.
 class _Adapter implements HttpClientAdapter {
@@ -78,9 +79,9 @@ void main() {
   final screens = <String, Widget>{
     'customer detail': const CustomerDetailScreen(customerId: 1),
     'order detail': const OrderDetailScreen(orderId: 1),
-    'products list': const ProductsScreen(),
-    'new product': const ProductFormScreen(),
-    'new category': const CategoryFormScreen(),
+    'products list': const CatalogProductsScreen(),
+    'new product': const CatalogProductFormScreen(),
+    'new category': const CatalogGroupFormScreen(kind: GroupKind.category),
     'address place': const AddressPlaceText(districtId: 14, cityId: 6),
   };
   for (final MapEntry(:key, :value) in screens.entries) {

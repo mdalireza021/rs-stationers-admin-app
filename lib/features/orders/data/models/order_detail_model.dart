@@ -50,6 +50,19 @@ OrderDetail orderDetailFromJson(Map<String, dynamic> j) => OrderDetail(
         unitPrice: _d(i['unitPrice']),
         subTotal: _d(i['subTotal']),
         discount: _d(i['discount']),
+        variantId: (i['variantId'] as num?)?.toInt(),
+        variantTitle: i['variantTitle'] as String?,
+        attributes: [
+          for (final a
+              in (i['attributes'] as List? ?? const [])
+                  .cast<Map<String, dynamic>>())
+            (
+              attributeId: (a['attributeId'] as num).toInt(),
+              valueIds: [
+                for (final v in a['valueIds'] as List) (v as num).toInt(),
+              ],
+            ),
+        ],
       ),
   ],
   orderSubtotal: _d(j['orderSubtotal']),
@@ -86,3 +99,29 @@ OrderDetail orderDetailFromJson(Map<String, dynamic> j) => OrderDetail(
   updatedAt: parseDate(j['updatedAt']),
   editable: (j['editable'] as bool?) ?? false,
 );
+
+Map<String, dynamic> orderItemsEditToJson(OrderItemsEdit e) => {
+  'updatedAt': e.updatedAt.toUtc().toIso8601String(),
+  'items': [
+    for (final l in e.lines)
+      {
+        if (l.variantId != null)
+          'variantId': l.variantId
+        else ...{
+          'productId': l.productId,
+          'attributes': [
+            for (final a in l.attributes)
+              {'attributeId': a.attributeId, 'valueIds': a.valueIds},
+          ],
+        },
+        'quantity': l.quantity,
+        'unitPrice': ?l.unitPrice,
+      },
+  ],
+  if (e.recalculateShipping) 'recalculateShipping': true,
+  'orderShipping': ?e.orderShipping,
+  if (e.note != null) ...{
+    'note': e.note,
+    'displayNoteToCustomer': e.displayNoteToCustomer,
+  },
+};

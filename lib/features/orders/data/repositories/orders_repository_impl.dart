@@ -62,6 +62,10 @@ class OrdersRepositoryImpl implements OrdersRepository {
   );
 
   @override
+  Future<Result<void>> updateItems(int id, OrderItemsEdit edit) =>
+      guard(() => _remote.updateItems(id, edit));
+
+  @override
   Future<Result<ExportedFile>> downloadInvoice(
     int id,
     String orderNumber, {

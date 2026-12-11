@@ -149,6 +149,14 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
         actions: [
           if (detail.valueOrNull?.editable ?? false)
             IconButton(
+              tooltip: 'Edit items',
+              onPressed: _busy
+                  ? null
+                  : () => context.push('/orders/${widget.orderId}/items'),
+              icon: const Icon(Icons.edit_note_rounded),
+            ),
+          if (detail.valueOrNull?.editable ?? false)
+            IconButton(
               tooltip: 'Edit addresses',
               onPressed: _busy
                   ? null
@@ -263,7 +271,10 @@ class _Body extends StatelessWidget {
               title: Text(i.productName),
               subtitle: Text(
                 [
-                  if (i.attributeInfo.isNotEmpty) i.attributeInfo,
+                  if (i.attributeInfo.isNotEmpty)
+                    i.attributeInfo
+                  else
+                    ?i.variantTitle,
                   if (i.sku != null) 'SKU ${i.sku}',
                   '${i.quantity} × ${formatTaka(i.unitPrice, exact: true)}',
                 ].join(' · '),

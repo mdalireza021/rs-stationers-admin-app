@@ -4,20 +4,33 @@ import 'package:go_router/go_router.dart';
 
 import '../features/auth/presentation/providers/auth_providers.dart';
 import 'permissions.dart';
+import '../features/catalog_attributes/presentation/screens/attribute_form_screen.dart';
+import '../features/catalog_attributes/presentation/screens/category_attributes_screen.dart';
+import '../features/catalog_groups/domain/entities/catalog_group.dart';
+import '../features/catalog_groups/presentation/screens/catalog_group_form_screen.dart';
+import '../features/catalog_inventory/presentation/screens/reservations_screen.dart';
+import '../features/catalog_inventory/presentation/screens/stock_adjust_screen.dart';
+import '../features/catalog_inventory/presentation/screens/stock_detail_screen.dart';
+import '../features/catalog_products/presentation/screens/catalog_images_screen.dart';
+import '../features/catalog_products/presentation/screens/catalog_product_form_screen.dart';
+import '../features/catalog_products/presentation/screens/specifications_screen.dart';
+import '../features/catalog_variants/presentation/screens/prices_screen.dart';
+import '../features/catalog_variants/presentation/screens/variant_axes_screen.dart';
+import '../features/catalog_variants/presentation/screens/variant_form_screen.dart';
+import '../features/catalog_variants/presentation/screens/variant_generator_screen.dart';
+import '../features/catalog_variants/presentation/screens/variants_screen.dart';
+import '../features/orders/presentation/screens/order_items_edit_screen.dart';
 import 'ui/tokens.dart';
 import '../features/auth/presentation/screens/login_screen.dart';
 import '../features/auth/presentation/screens/splash_screen.dart';
-import '../features/categories/presentation/screens/category_form_screen.dart';
 import '../features/customers/presentation/screens/customer_address_form_screen.dart';
 import '../features/customers/presentation/screens/customer_detail_screen.dart';
-import '../features/manufacturers/presentation/screens/manufacturer_form_screen.dart';
 import '../features/mobile_devices/presentation/screens/mobile_device_detail_screen.dart';
 import '../features/orders/presentation/screens/order_address_edit_screen.dart';
 import '../features/orders/presentation/screens/order_detail_screen.dart';
 import '../features/directory/presentation/screens/directory_import_screen.dart';
 import '../features/directory/presentation/screens/district_form_screen.dart';
 import '../features/home_sliders/presentation/screens/slider_form_screen.dart';
-import '../features/products/presentation/screens/product_form_screen.dart';
 import '../features/activity_log/domain/entities/activity_log_entry.dart';
 import '../features/activity_log/presentation/screens/activity_log_detail_screen.dart';
 import '../features/push/domain/entities/push.dart';
@@ -62,6 +75,102 @@ final rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
 
 int _intParam(GoRouterState state, String name) =>
     int.tryParse(state.pathParameters[name] ?? '') ?? 0;
+
+/// The screens of the new catalog, over the shell. A fixed segment is listed
+/// before the parameter that would also match it.
+final _catalogRoutes = <(String, Widget Function(GoRouterState))>[
+  for (final kind in GroupKind.values) ...[
+    (
+      '${kind.route}/new',
+      (s) => CatalogGroupFormScreen(
+        kind: kind,
+        parentId: int.tryParse(s.uri.queryParameters['parent'] ?? ''),
+      ),
+    ),
+    (
+      '${kind.route}/:id',
+      (s) => CatalogGroupFormScreen(kind: kind, id: _intParam(s, 'id')),
+    ),
+  ],
+  (
+    '/categories/:id/attributes',
+    (s) => CategoryAttributesScreen(categoryId: _intParam(s, 'id')),
+  ),
+  ('/attributes/new', (_) => const AttributeFormScreen()),
+  ('/attributes/:id', (s) => AttributeFormScreen(id: _intParam(s, 'id'))),
+  ('/products/new', (_) => const CatalogProductFormScreen()),
+  ('/products/:id', (s) => CatalogProductFormScreen(id: _intParam(s, 'id'))),
+  (
+    '/products/:id/specifications',
+    (s) => SpecificationsScreen(productId: _intParam(s, 'id')),
+  ),
+  (
+    '/products/:id/images',
+    (s) => CatalogImagesScreen(
+      owner: (productId: _intParam(s, 'id'), variantId: null),
+    ),
+  ),
+  (
+    '/products/:id/variants',
+    (s) => VariantsScreen(productId: _intParam(s, 'id')),
+  ),
+  (
+    '/products/:id/variants/new',
+    (s) => VariantFormScreen(productId: _intParam(s, 'id')),
+  ),
+  (
+    '/products/:id/variants/axes',
+    (s) => VariantAxesScreen(productId: _intParam(s, 'id')),
+  ),
+  (
+    '/products/:id/variants/generate',
+    (s) => VariantGeneratorScreen(productId: _intParam(s, 'id')),
+  ),
+  (
+    '/products/:id/variants/:variantId',
+    (s) => VariantFormScreen(
+      productId: _intParam(s, 'id'),
+      variantId: _intParam(s, 'variantId'),
+    ),
+  ),
+  (
+    '/products/:id/variants/:variantId/images',
+    (s) => CatalogImagesScreen(
+      owner: (
+        productId: _intParam(s, 'id'),
+        variantId: _intParam(s, 'variantId'),
+      ),
+    ),
+  ),
+  ('/products/:id/prices', (s) => PricesScreen(productId: _intParam(s, 'id'))),
+  (
+    '/products/:id/prices/bulk',
+    (s) => BulkPricesScreen(productId: _intParam(s, 'id')),
+  ),
+  (
+    '/products/:id/prices/:variantId',
+    (s) => PriceFormScreen(
+      productId: _intParam(s, 'id'),
+      variantId: _intParam(s, 'variantId'),
+    ),
+  ),
+  (
+    '/stock/adjust',
+    (s) => StockAdjustScreen(
+      variantId: int.tryParse(s.uri.queryParameters['variant'] ?? ''),
+    ),
+  ),
+  (
+    '/stock/:variantId',
+    (s) => StockDetailScreen(variantId: _intParam(s, 'variantId')),
+  ),
+  ('/reservations', (_) => const ReservationsScreen()),
+  ('/reservations/:id', (s) => ReservationScreen(id: _intParam(s, 'id'))),
+  (
+    '/orders/:id/items',
+    (s) => OrderItemsEditScreen(orderId: _intParam(s, 'id')),
+  ),
+];
 
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier<int>(0);
@@ -170,40 +279,6 @@ final routerProvider = Provider<GoRouter>((ref) {
         ),
       ),
       GoRoute(
-        path: '/manufacturers/new',
-        parentNavigatorKey: rootNavigatorKey,
-        pageBuilder: (context, state) => MaterialPage(
-          key: state.pageKey,
-          child: const ManufacturerFormScreen(),
-        ),
-      ),
-      GoRoute(
-        path: '/manufacturers/:id',
-        parentNavigatorKey: rootNavigatorKey,
-        pageBuilder: (context, state) => MaterialPage(
-          key: state.pageKey,
-          child: ManufacturerFormScreen(
-            manufacturerId: int.tryParse(state.pathParameters['id'] ?? '') ?? 0,
-          ),
-        ),
-      ),
-      GoRoute(
-        path: '/categories/new',
-        parentNavigatorKey: rootNavigatorKey,
-        pageBuilder: (context, state) =>
-            MaterialPage(key: state.pageKey, child: const CategoryFormScreen()),
-      ),
-      GoRoute(
-        path: '/categories/:id',
-        parentNavigatorKey: rootNavigatorKey,
-        pageBuilder: (context, state) => MaterialPage(
-          key: state.pageKey,
-          child: CategoryFormScreen(
-            categoryId: int.tryParse(state.pathParameters['id'] ?? '') ?? 0,
-          ),
-        ),
-      ),
-      GoRoute(
         path: '/directory/new',
         parentNavigatorKey: rootNavigatorKey,
         pageBuilder: (context, state) =>
@@ -278,22 +353,13 @@ final routerProvider = Provider<GoRouter>((ref) {
           );
         },
       ),
-      GoRoute(
-        path: '/products/new',
-        parentNavigatorKey: rootNavigatorKey,
-        pageBuilder: (context, state) =>
-            MaterialPage(key: state.pageKey, child: const ProductFormScreen()),
-      ),
-      GoRoute(
-        path: '/products/:id',
-        parentNavigatorKey: rootNavigatorKey,
-        pageBuilder: (context, state) => MaterialPage(
-          key: state.pageKey,
-          child: ProductFormScreen(
-            productId: int.tryParse(state.pathParameters['id'] ?? '') ?? 0,
-          ),
+      for (final (path, build) in _catalogRoutes)
+        GoRoute(
+          path: path,
+          parentNavigatorKey: rootNavigatorKey,
+          pageBuilder: (context, state) =>
+              MaterialPage(key: state.pageKey, child: build(state)),
         ),
-      ),
       ShellRoute(
         builder: (context, state, child) =>
             HomeShell(location: state.matchedLocation, child: child),
