@@ -7,6 +7,7 @@ import '../features/catalog_groups/domain/entities/catalog_group.dart';
 import '../features/catalog_groups/presentation/screens/catalog_groups_screen.dart';
 import '../features/catalog_inventory/presentation/screens/stock_screen.dart';
 import '../features/catalog_products/presentation/screens/catalog_products_screen.dart';
+import '../features/coupons/presentation/screens/coupons_screen.dart';
 import '../features/current_carts/presentation/screens/current_carts_screen.dart';
 import '../features/customers/presentation/screens/customers_screen.dart';
 import '../features/directory/presentation/screens/directory_screen.dart';
@@ -58,7 +59,7 @@ class AdminArea {
   final WidgetBuilder builder;
 }
 
-/// All 24 areas of the admin API. Administrators hold every permission today;
+/// All 25 areas of the admin API. Administrators hold every permission today;
 /// areas whose [AdminArea.permission] the server refuses are hidden (see
 /// `core/permissions.dart`).
 final adminAreas = <AdminArea>[
@@ -77,6 +78,14 @@ final adminAreas = <AdminArea>[
     NavGroup.sales,
     'ManageOrders',
     (_) => const OrdersScreen(),
+  ),
+  AdminArea(
+    '/coupons',
+    'Coupons',
+    Icons.local_offer_outlined,
+    NavGroup.sales,
+    'ManageCoupons',
+    (_) => const CouponsScreen(),
   ),
   AdminArea(
     '/carts',
