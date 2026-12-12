@@ -837,7 +837,7 @@ Fields of `data`: same as in [GET /admin/orders/{orderId}](#get-adminordersorder
 
 Permission: `ManageOrders`.
 
-Only before it ships and is paid. The products go back into stock, the payment is voided and its discount uses are given back.
+Only before it ships and is paid. The products go back into stock, the payment is voided.
 
 **Parameters**
 
@@ -961,7 +961,7 @@ Fields of `data`: same as in [GET /admin/orders/{orderId}](#get-adminordersorder
 
 Permission: `ManageOrders`.
 
-For a shipped order that was not accepted on delivery and has come back, still unpaid (e.g. cash on delivery refused). It is cancelled and its payment voided, the products go back into stock, its discount uses are given back, and the customer is emailed.
+For a shipped order that was not accepted on delivery and has come back, still unpaid (e.g. cash on delivery refused). It is cancelled and its payment voided, the products go back into stock, and the customer is emailed.
 
 **Parameters**
 

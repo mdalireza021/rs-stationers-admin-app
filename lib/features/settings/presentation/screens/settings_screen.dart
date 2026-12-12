@@ -185,7 +185,7 @@ class _SettingsFormState extends ConsumerState<_SettingsForm>
                       'Amount (tk)',
                       _freeOver,
                       'freeShippingOverAmount',
-                      'Free from this subtotal, after discounts. '
+                      'Free from this subtotal. '
                           '0 makes every delivery free',
                     ),
                 ],

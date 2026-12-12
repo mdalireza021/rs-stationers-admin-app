@@ -7,10 +7,10 @@ import '../features/catalog_groups/domain/entities/catalog_group.dart';
 import '../features/catalog_groups/presentation/screens/catalog_groups_screen.dart';
 import '../features/catalog_inventory/presentation/screens/stock_screen.dart';
 import '../features/catalog_products/presentation/screens/catalog_products_screen.dart';
+import '../features/coupons/presentation/screens/coupons_screen.dart';
 import '../features/current_carts/presentation/screens/current_carts_screen.dart';
 import '../features/customers/presentation/screens/customers_screen.dart';
 import '../features/directory/presentation/screens/directory_screen.dart';
-import '../features/discounts/presentation/screens/discounts_screen.dart';
 import '../features/home_sliders/presentation/screens/home_sliders_screen.dart';
 import '../features/maintenance/presentation/screens/maintenance_screen.dart';
 import '../features/message_queue/presentation/screens/message_queue_screen.dart';
@@ -80,20 +80,20 @@ final adminAreas = <AdminArea>[
     (_) => const OrdersScreen(),
   ),
   AdminArea(
+    '/coupons',
+    'Coupons',
+    Icons.local_offer_outlined,
+    NavGroup.sales,
+    'ManageCoupons',
+    (_) => const CouponsScreen(),
+  ),
+  AdminArea(
     '/carts',
     'Current carts',
     Icons.shopping_cart_outlined,
     NavGroup.sales,
     'ManageCurrentCarts',
     (_) => const CurrentCartsScreen(),
-  ),
-  AdminArea(
-    '/discounts',
-    'Discounts',
-    Icons.sell_outlined,
-    NavGroup.sales,
-    'ManageDiscounts',
-    (_) => const DiscountsScreen(),
   ),
   AdminArea(
     '/products',
