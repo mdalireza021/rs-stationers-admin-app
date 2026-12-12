@@ -66,6 +66,19 @@ abstract final class Endpoints {
   static const topics = '/admin/topics';
   static const homeSliders = '/admin/home-sliders';
   static String homeSlider(int id) => '$homeSliders/$id';
+  static const widgetZones = '/admin/widget-zones';
+  static const widgetZonesOrder = '$widgetZones/order';
+  static String widgetZone(int id) => '$widgetZones/$id';
+  static String widgetZoneStatus(int id) => '${widgetZone(id)}/status';
+  static String widgetZoneProducts(int id) => '${widgetZone(id)}/products';
+  static String widgetZoneProductsOrder(int id) =>
+      '${widgetZoneProducts(id)}/order';
+  static String widgetZoneCandidates(int id) =>
+      '${widgetZone(id)}/product-candidates';
+  static String widgetZoneProduct(int id, int productId) =>
+      '${widgetZoneProducts(id)}/$productId';
+  static String widgetZoneProductPosition(int id, int productId) =>
+      '${widgetZoneProduct(id, productId)}/position';
   static const emails = '/admin/emails';
   static const messageTemplates = '/admin/message-templates';
 
