@@ -25,6 +25,7 @@ import '../features/reports/presentation/screens/dashboard_screen.dart';
 import '../features/settings/presentation/screens/settings_screen.dart';
 import '../features/shipping/presentation/screens/shipping_screen.dart';
 import '../features/topics/presentation/screens/topics_screen.dart';
+import '../features/widget_zones/presentation/screens/widget_zones_screen.dart';
 
 enum NavGroup {
   overview('Overview'),
@@ -59,7 +60,7 @@ class AdminArea {
   final WidgetBuilder builder;
 }
 
-/// All 25 areas of the admin API. Administrators hold every permission today;
+/// All 26 areas of the admin API. Administrators hold every permission today;
 /// areas whose [AdminArea.permission] the server refuses are hidden (see
 /// `core/permissions.dart`).
 final adminAreas = <AdminArea>[
@@ -158,6 +159,14 @@ final adminAreas = <AdminArea>[
     NavGroup.content,
     'ManageContent',
     (_) => const HomeSlidersScreen(),
+  ),
+  AdminArea(
+    '/widget-zones',
+    'Widget zones',
+    Icons.widgets_outlined,
+    NavGroup.content,
+    'ManageContent',
+    (_) => const WidgetZonesScreen(),
   ),
   AdminArea(
     '/topics',

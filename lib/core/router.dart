@@ -23,6 +23,9 @@ import '../features/coupons/presentation/screens/coupon_details_screen.dart';
 import '../features/coupons/presentation/screens/coupon_form_screen.dart';
 import '../features/coupons/presentation/screens/coupon_statistics_screen.dart';
 import '../features/orders/presentation/screens/order_items_edit_screen.dart';
+import '../features/widget_zones/presentation/screens/widget_zone_details_screen.dart';
+import '../features/widget_zones/presentation/screens/widget_zone_form_screen.dart';
+import '../features/widget_zones/presentation/screens/zone_product_picker_screen.dart';
 import 'ui/tokens.dart';
 import '../features/auth/presentation/screens/login_screen.dart';
 import '../features/auth/presentation/screens/splash_screen.dart';
@@ -85,6 +88,19 @@ int _intParam(GoRouterState state, String name) =>
 /// The screens of the new catalog, over the shell. A fixed segment is listed
 /// before the parameter that would also match it.
 final _catalogRoutes = <(String, Widget Function(GoRouterState))>[
+  ('/widget-zones/new', (_) => const WidgetZoneFormScreen()),
+  (
+    '/widget-zones/:id/edit',
+    (s) => WidgetZoneFormScreen(id: _intParam(s, 'id')),
+  ),
+  (
+    '/widget-zones/:id/add-products',
+    (s) => ZoneProductPickerScreen(zoneId: _intParam(s, 'id')),
+  ),
+  (
+    '/widget-zones/:id',
+    (s) => WidgetZoneDetailsScreen(zoneId: _intParam(s, 'id')),
+  ),
   ('/coupons/new', (_) => const CouponFormScreen()),
   ('/coupons/:id/edit', (s) => CouponFormScreen(id: _text(s, 'id'))),
   ('/coupons/:id', (s) => CouponDetailsScreen(couponId: _text(s, 'id'))),
