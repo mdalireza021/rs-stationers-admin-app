@@ -82,7 +82,10 @@ Failure mapError(Object error) {
   final body = res.data;
   var message = 'Request failed (${res.statusCode}).';
   var details = <String>[];
+  String? code;
   if (body is Map) {
+    final c = body['code'];
+    if (c is String && c.isNotEmpty) code = c;
     message = (body['message'] ?? body['Message'] ?? message).toString();
     final list = body['errors'] ?? body['ErrorList'];
     if (list is List) {
@@ -93,27 +96,28 @@ Failure mapError(Object error) {
     }
   }
   switch (res.statusCode) {
-    case 400:
-      return ValidationFailure(message, details);
+    case 400 || 422:
+      return ValidationFailure(message, details, code);
     case 401:
-      return UnauthorizedFailure(message, details);
+      return UnauthorizedFailure(message, details, code);
     case 403:
-      return ForbiddenFailure(message, details);
+      return ForbiddenFailure(message, details, code);
     case 404:
-      return NotFoundFailure(message, details);
+      return NotFoundFailure(message, details, code);
     case 409:
-      return ConflictFailure(message, details);
+      return ConflictFailure(message, details, code);
     case 413:
-      return PayloadTooLargeFailure(message, details);
+      return PayloadTooLargeFailure(message, details, code);
     case 502 || 503:
-      return ServiceUnavailableFailure(message, details);
+      return ServiceUnavailableFailure(message, details, code);
     case 429:
       final retry = int.tryParse(res.headers.value('retry-after') ?? '');
       return RateLimitFailure(
         retry == null ? message : '$message Try again in $retry seconds.',
         retryAfterSeconds: retry,
+        code: code,
       );
     default:
-      return ServerFailure(message, details);
+      return ServerFailure(message, details, code);
   }
 }

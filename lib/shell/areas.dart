@@ -24,6 +24,7 @@ import '../features/push/presentation/screens/push_settings_screen.dart';
 import '../features/reports/presentation/screens/dashboard_screen.dart';
 import '../features/settings/presentation/screens/settings_screen.dart';
 import '../features/shipping/presentation/screens/shipping_screen.dart';
+import '../features/system_management/presentation/screens/system_screen.dart';
 import '../features/topics/presentation/screens/topics_screen.dart';
 import '../features/widget_zones/presentation/screens/widget_zones_screen.dart';
 
@@ -60,7 +61,7 @@ class AdminArea {
   final WidgetBuilder builder;
 }
 
-/// All 26 areas of the admin API. Administrators hold every permission today;
+/// All 27 areas of the admin API. Administrators hold every permission today;
 /// areas whose [AdminArea.permission] the server refuses are hidden (see
 /// `core/permissions.dart`).
 final adminAreas = <AdminArea>[
@@ -271,6 +272,14 @@ final adminAreas = <AdminArea>[
     NavGroup.system,
     'ManageMaintenance',
     (_) => const MaintenanceScreen(),
+  ),
+  AdminArea(
+    '/system',
+    'System management',
+    Icons.storage_outlined,
+    NavGroup.system,
+    'system.jobs.read',
+    (_) => const SystemScreen(),
   ),
 ];
 

@@ -23,6 +23,10 @@ import '../features/coupons/presentation/screens/coupon_details_screen.dart';
 import '../features/coupons/presentation/screens/coupon_form_screen.dart';
 import '../features/coupons/presentation/screens/coupon_statistics_screen.dart';
 import '../features/orders/presentation/screens/order_items_edit_screen.dart';
+import '../features/system_management/presentation/providers/system_providers.dart'
+    show JobSource;
+import '../features/system_management/presentation/screens/system_job_screen.dart';
+import '../features/system_management/presentation/screens/system_restore_screen.dart';
 import '../features/widget_zones/presentation/screens/widget_zone_details_screen.dart';
 import '../features/widget_zones/presentation/screens/widget_zone_form_screen.dart';
 import '../features/widget_zones/presentation/screens/zone_product_picker_screen.dart';
@@ -88,6 +92,23 @@ int _intParam(GoRouterState state, String name) =>
 /// The screens of the new catalog, over the shell. A fixed segment is listed
 /// before the parameter that would also match it.
 final _catalogRoutes = <(String, Widget Function(GoRouterState))>[
+  (
+    '/system/restore',
+    (s) => SystemRestoreScreen(
+      type: s.uri.queryParameters['type'] ?? 'BACKUP',
+      id: s.uri.queryParameters['id'],
+    ),
+  ),
+  (
+    '/system/jobs/:id',
+    (s) => SystemJobScreen(
+      id: _intParam(s, 'id'),
+      source: JobSource.values.firstWhere(
+        (e) => e.name == s.uri.queryParameters['source'],
+        orElse: () => JobSource.job,
+      ),
+    ),
+  ),
   ('/widget-zones/new', (_) => const WidgetZoneFormScreen()),
   (
     '/widget-zones/:id/edit',

@@ -135,4 +135,24 @@ abstract final class Endpoints {
   static const activityLog = '/admin/activity-log';
   static String activityLogEntry(int id) => '$activityLog/$id';
   static const systemInfo = '/admin/maintenance/system-info';
+
+  // System management (development environment only)
+  static const system = '/admin/system';
+  static const systemOverview = '$system/overview';
+  static const systemJobs = '$system/jobs';
+  static String systemJob(int id) => '$systemJobs/$id';
+  static const systemBackups = '$system/database/backups';
+  static String systemBackup(int id) => '$systemBackups/$id';
+  static String systemBackupStatus(int id) => '${systemBackup(id)}/status';
+  static String systemBackupDownload(int id) => '${systemBackup(id)}/download';
+  static const systemRecoveryPoints = '$system/database/recovery-points';
+  static String systemRecoveryPoint(String id) => '$systemRecoveryPoints/$id';
+  static const systemRestore = '$system/database/restore';
+  static const systemRestoreUploadUrl = '$systemRestore/upload-url';
+  static const systemRestoreValidate = '$systemRestore/validate';
+  static String systemRestoreJob(int id) => '$systemRestore/$id';
+  static const systemApplicationStatus = '$system/application/status';
+  static const systemRedeploy = '$system/application/redeploy';
+  static const systemDeployments = '$system/application/deployments';
+  static const systemHealth = '$system/application/health';
 }

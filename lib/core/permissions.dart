@@ -3,11 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'providers.dart';
 
 /// The permission a 403 names, e.g. "...do not grant the `ManageOrders`
-/// permission." The API has no endpoint that lists an account's permissions,
+/// permission." (the system management ones are dotted: `system.jobs.read`) The API has no endpoint that lists an account's permissions,
 /// so the app learns what is denied from these answers.
 String? permissionFromForbiddenMessage(String? message) {
   if (message == null) return null;
-  final m = RegExp(r'`([A-Za-z]+)`\s+permission').firstMatch(message);
+  final m = RegExp(r'`([A-Za-z][A-Za-z.]*)`\s+permission').firstMatch(message);
   return m?.group(1);
 }
 
