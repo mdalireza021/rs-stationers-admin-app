@@ -20,6 +20,7 @@ import '../features/catalog_variants/presentation/screens/variant_form_screen.da
 import '../features/catalog_variants/presentation/screens/variant_generator_screen.dart';
 import '../features/catalog_variants/presentation/screens/variants_screen.dart';
 import '../features/coupons/presentation/screens/coupon_details_screen.dart';
+import '../features/coupons/presentation/screens/coupon_form_screen.dart';
 import '../features/coupons/presentation/screens/coupon_statistics_screen.dart';
 import '../features/orders/presentation/screens/order_items_edit_screen.dart';
 import 'ui/tokens.dart';
@@ -84,6 +85,8 @@ int _intParam(GoRouterState state, String name) =>
 /// The screens of the new catalog, over the shell. A fixed segment is listed
 /// before the parameter that would also match it.
 final _catalogRoutes = <(String, Widget Function(GoRouterState))>[
+  ('/coupons/new', (_) => const CouponFormScreen()),
+  ('/coupons/:id/edit', (s) => CouponFormScreen(id: _text(s, 'id'))),
   ('/coupons/:id', (s) => CouponDetailsScreen(couponId: _text(s, 'id'))),
   (
     '/coupons/:id/statistics',
