@@ -1,0 +1,322 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../features/auth/presentation/providers/auth_providers.dart';
+import 'permissions.dart';
+import 'ui/tokens.dart';
+import '../features/auth/presentation/screens/login_screen.dart';
+import '../features/auth/presentation/screens/splash_screen.dart';
+import '../features/categories/presentation/screens/category_form_screen.dart';
+import '../features/customers/presentation/screens/customer_address_form_screen.dart';
+import '../features/customers/presentation/screens/customer_detail_screen.dart';
+import '../features/manufacturers/presentation/screens/manufacturer_form_screen.dart';
+import '../features/mobile_devices/presentation/screens/mobile_device_detail_screen.dart';
+import '../features/orders/presentation/screens/order_address_edit_screen.dart';
+import '../features/orders/presentation/screens/order_detail_screen.dart';
+import '../features/directory/presentation/screens/directory_import_screen.dart';
+import '../features/directory/presentation/screens/district_form_screen.dart';
+import '../features/home_sliders/presentation/screens/slider_form_screen.dart';
+import '../features/products/presentation/screens/product_form_screen.dart';
+import '../features/activity_log/domain/entities/activity_log_entry.dart';
+import '../features/activity_log/presentation/screens/activity_log_detail_screen.dart';
+import '../features/push/domain/entities/push.dart';
+import '../features/push/presentation/screens/push_detail_screen.dart';
+import '../features/push/presentation/screens/push_event_form_screen.dart';
+import '../features/push/presentation/screens/push_template_form_screen.dart';
+import '../features/shipping/presentation/screens/shipping_districts_screen.dart';
+import '../features/shipping/presentation/screens/shipping_method_screen.dart';
+import '../shell/areas.dart';
+import '../shell/home_shell.dart';
+
+/// Where the router sends the user for a given auth state; null means stay.
+///
+/// [denied] are permissions the server refused; their areas are not reachable.
+String? authRedirect(
+  AuthStatus status,
+  String location, {
+  Set<String> denied = const {},
+}) {
+  final onAuthPage = location == '/login' || location == '/splash';
+  switch (status) {
+    case AuthStatus.checking:
+      return location == '/splash' ? null : '/splash';
+    case AuthStatus.unauthenticated:
+      return location == '/login' ? null : '/login';
+    case AuthStatus.authenticated:
+      final open = allowedAreas(denied);
+      final home = open.isEmpty ? '/dashboard' : open.first.path;
+      if (onAuthPage || location == '/') return home;
+      final area = areaForPath(location);
+      if (area != null &&
+          denied.contains(area.permission) &&
+          home != location) {
+        return home;
+      }
+      return null;
+  }
+}
+
+/// The app's top navigator; its context reaches the root ScaffoldMessenger.
+final rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
+
+int _intParam(GoRouterState state, String name) =>
+    int.tryParse(state.pathParameters[name] ?? '') ?? 0;
+
+final routerProvider = Provider<GoRouter>((ref) {
+  final refresh = ValueNotifier<int>(0);
+  ref.listen(authControllerProvider, (_, _) => refresh.value++);
+  ref.listen(deniedPermissionsProvider, (_, _) => refresh.value++);
+  ref.onDispose(refresh.dispose);
+
+  return GoRouter(
+    navigatorKey: rootNavigatorKey,
+    initialLocation: '/splash',
+    refreshListenable: refresh,
+    redirect: (context, state) => authRedirect(
+      ref.read(authControllerProvider).status,
+      state.matchedLocation,
+      denied: ref.read(deniedPermissionsProvider),
+    ),
+    routes: [
+      GoRoute(path: '/splash', builder: (_, _) => const SplashScreen()),
+      GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
+      GoRoute(
+        path: '/orders/:id',
+        parentNavigatorKey: rootNavigatorKey,
+        pageBuilder: (context, state) => MaterialPage(
+          key: state.pageKey,
+          child: OrderDetailScreen(
+            orderId: int.tryParse(state.pathParameters['id'] ?? '') ?? 0,
+          ),
+        ),
+      ),
+      GoRoute(
+        path: '/orders/:id/addresses',
+        parentNavigatorKey: rootNavigatorKey,
+        pageBuilder: (context, state) => MaterialPage(
+          key: state.pageKey,
+          child: OrderAddressEditScreen(orderId: _intParam(state, 'id')),
+        ),
+      ),
+      GoRoute(
+        path: '/shipping/districts',
+        parentNavigatorKey: rootNavigatorKey,
+        pageBuilder: (context, state) => MaterialPage(
+          key: state.pageKey,
+          child: ShippingDistrictsScreen(
+            methodId: int.tryParse(state.uri.queryParameters['method'] ?? ''),
+            unmappedOnly: state.uri.queryParameters['unmapped'] == 'true',
+          ),
+        ),
+      ),
+      GoRoute(
+        path: '/shipping/:id',
+        parentNavigatorKey: rootNavigatorKey,
+        pageBuilder: (context, state) => MaterialPage(
+          key: state.pageKey,
+          child: ShippingMethodScreen(methodId: _intParam(state, 'id')),
+        ),
+      ),
+      GoRoute(
+        path: '/customers/:id',
+        parentNavigatorKey: rootNavigatorKey,
+        pageBuilder: (context, state) => MaterialPage(
+          key: state.pageKey,
+          child: CustomerDetailScreen(customerId: _intParam(state, 'id')),
+        ),
+      ),
+      GoRoute(
+        path: '/customers/:id/addresses/new',
+        parentNavigatorKey: rootNavigatorKey,
+        pageBuilder: (context, state) => MaterialPage(
+          key: state.pageKey,
+          child: CustomerAddressFormScreen(customerId: _intParam(state, 'id')),
+        ),
+      ),
+      GoRoute(
+        path: '/customers/:id/addresses/:addressId',
+        parentNavigatorKey: rootNavigatorKey,
+        pageBuilder: (context, state) => MaterialPage(
+          key: state.pageKey,
+          child: CustomerAddressFormScreen(
+            customerId: _intParam(state, 'id'),
+            addressId: _intParam(state, 'addressId'),
+          ),
+        ),
+      ),
+      GoRoute(
+        path: '/activity/:id',
+        parentNavigatorKey: rootNavigatorKey,
+        pageBuilder: (context, state) {
+          final extra = state.extra;
+          return MaterialPage(
+            key: state.pageKey,
+            child: ActivityLogDetailScreen(
+              activityLogId: _intParam(state, 'id'),
+              entry: extra is ActivityLogEntry ? extra : null,
+            ),
+          );
+        },
+      ),
+      GoRoute(
+        path: '/mobile-devices/:id',
+        parentNavigatorKey: rootNavigatorKey,
+        pageBuilder: (context, state) => MaterialPage(
+          key: state.pageKey,
+          child: MobileDeviceDetailScreen(
+            mobileDeviceId: int.tryParse(state.pathParameters['id'] ?? '') ?? 0,
+          ),
+        ),
+      ),
+      GoRoute(
+        path: '/manufacturers/new',
+        parentNavigatorKey: rootNavigatorKey,
+        pageBuilder: (context, state) => MaterialPage(
+          key: state.pageKey,
+          child: const ManufacturerFormScreen(),
+        ),
+      ),
+      GoRoute(
+        path: '/manufacturers/:id',
+        parentNavigatorKey: rootNavigatorKey,
+        pageBuilder: (context, state) => MaterialPage(
+          key: state.pageKey,
+          child: ManufacturerFormScreen(
+            manufacturerId: int.tryParse(state.pathParameters['id'] ?? '') ?? 0,
+          ),
+        ),
+      ),
+      GoRoute(
+        path: '/categories/new',
+        parentNavigatorKey: rootNavigatorKey,
+        pageBuilder: (context, state) =>
+            MaterialPage(key: state.pageKey, child: const CategoryFormScreen()),
+      ),
+      GoRoute(
+        path: '/categories/:id',
+        parentNavigatorKey: rootNavigatorKey,
+        pageBuilder: (context, state) => MaterialPage(
+          key: state.pageKey,
+          child: CategoryFormScreen(
+            categoryId: int.tryParse(state.pathParameters['id'] ?? '') ?? 0,
+          ),
+        ),
+      ),
+      GoRoute(
+        path: '/directory/new',
+        parentNavigatorKey: rootNavigatorKey,
+        pageBuilder: (context, state) =>
+            MaterialPage(key: state.pageKey, child: const DistrictFormScreen()),
+      ),
+      GoRoute(
+        path: '/directory/import',
+        parentNavigatorKey: rootNavigatorKey,
+        pageBuilder: (context, state) => MaterialPage(
+          key: state.pageKey,
+          child: const DirectoryImportScreen(),
+        ),
+      ),
+      GoRoute(
+        path: '/directory/:id',
+        parentNavigatorKey: rootNavigatorKey,
+        pageBuilder: (context, state) => MaterialPage(
+          key: state.pageKey,
+          child: DistrictFormScreen(districtId: _intParam(state, 'id')),
+        ),
+      ),
+      GoRoute(
+        path: '/sliders/new',
+        parentNavigatorKey: rootNavigatorKey,
+        pageBuilder: (context, state) =>
+            MaterialPage(key: state.pageKey, child: const SliderFormScreen()),
+      ),
+      GoRoute(
+        path: '/sliders/:id',
+        parentNavigatorKey: rootNavigatorKey,
+        pageBuilder: (context, state) => MaterialPage(
+          key: state.pageKey,
+          child: SliderFormScreen(sliderId: _intParam(state, 'id')),
+        ),
+      ),
+      GoRoute(
+        path: '/push/templates/new',
+        parentNavigatorKey: rootNavigatorKey,
+        pageBuilder: (context, state) => MaterialPage(
+          key: state.pageKey,
+          child: const PushTemplateFormScreen(),
+        ),
+      ),
+      GoRoute(
+        path: '/push/templates/:id',
+        parentNavigatorKey: rootNavigatorKey,
+        pageBuilder: (context, state) => MaterialPage(
+          key: state.pageKey,
+          child: PushTemplateFormScreen(templateId: _intParam(state, 'id')),
+        ),
+      ),
+      GoRoute(
+        path: '/push/order-events/:event',
+        parentNavigatorKey: rootNavigatorKey,
+        pageBuilder: (context, state) => MaterialPage(
+          key: state.pageKey,
+          child: PushEventFormScreen(
+            event: state.pathParameters['event'] ?? '',
+          ),
+        ),
+      ),
+      GoRoute(
+        path: '/push/history/:id',
+        parentNavigatorKey: rootNavigatorKey,
+        pageBuilder: (context, state) {
+          final extra = state.extra;
+          return MaterialPage(
+            key: state.pageKey,
+            child: PushDetailScreen(
+              push: extra is PushNotification ? extra : null,
+            ),
+          );
+        },
+      ),
+      GoRoute(
+        path: '/products/new',
+        parentNavigatorKey: rootNavigatorKey,
+        pageBuilder: (context, state) =>
+            MaterialPage(key: state.pageKey, child: const ProductFormScreen()),
+      ),
+      GoRoute(
+        path: '/products/:id',
+        parentNavigatorKey: rootNavigatorKey,
+        pageBuilder: (context, state) => MaterialPage(
+          key: state.pageKey,
+          child: ProductFormScreen(
+            productId: int.tryParse(state.pathParameters['id'] ?? '') ?? 0,
+          ),
+        ),
+      ),
+      ShellRoute(
+        builder: (context, state, child) =>
+            HomeShell(location: state.matchedLocation, child: child),
+        routes: [
+          for (final a in adminAreas)
+            GoRoute(
+              path: a.path,
+              // A quick fade between sections, not a slide: they are peers.
+              pageBuilder: (context, state) => CustomTransitionPage(
+                key: state.pageKey,
+                transitionDuration: Motion.fast,
+                reverseTransitionDuration: Motion.fast,
+                transitionsBuilder: (_, animation, _, child) => FadeTransition(
+                  opacity: CurveTween(curve: Motion.curve).animate(animation),
+                  child: child,
+                ),
+                child: a.builder(context),
+              ),
+            ),
+        ],
+      ),
+    ],
+    errorBuilder: (context, state) =>
+        Scaffold(body: Center(child: Text('Page not found: ${state.uri}'))),
+  );
+});
