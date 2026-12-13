@@ -41,6 +41,7 @@ class LanguageTranslationsScreen extends ConsumerWidget {
               appBar: AppBar(
                 title: Text('${l.name} translations'),
                 bottom: const TabBar(
+                  isScrollable: true,
                   tabs: [
                     Tab(text: 'Labels'),
                     Tab(text: 'Entity text'),
