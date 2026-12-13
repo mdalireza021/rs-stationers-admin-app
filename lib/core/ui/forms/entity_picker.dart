@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../error/failures.dart';
+import '../dialogs.dart';
 import '../tokens.dart';
+import 'search_field.dart';
 
 /// One row of [showEntityPicker].
 class EntityOption {
@@ -26,7 +28,7 @@ Future<EntityOption?> showEntityPicker(
   required EntitySearch search,
   int? selectedId,
   String hint = 'Search',
-}) => showDialog<EntityOption>(
+}) => showAppDialog<EntityOption>(
   context: context,
   builder: (_) => _EntityPickerDialog(
     title: title,
@@ -122,21 +124,26 @@ class _EntityPickerDialogState extends State<_EntityPickerDialog> {
         },
       );
     }
-    return AlertDialog(
-      title: Text(widget.title),
-      contentPadding: const EdgeInsets.fromLTRB(Gap.lg, Gap.md, Gap.lg, 0),
+    final h = Breakpoints.isCompact(context)
+        ? MediaQuery.sizeOf(context).height * 0.6
+        : 420.0;
+    return AppDialog(
+      title: widget.title,
+      scrollable: false,
+      flush: true,
+      maxWidth: 520,
       content: SizedBox(
-        width: 480,
-        height: 420,
+        width: 520,
+        height: h,
         child: Column(
           children: [
-            TextField(
-              controller: _query,
-              autofocus: true,
-              onChanged: _changed,
-              decoration: InputDecoration(
-                hintText: widget.hint,
-                prefixIcon: const Icon(Icons.search_rounded),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Gap.md),
+              child: AppSearchField(
+                controller: _query,
+                autofocus: !Breakpoints.isCompact(context),
+                onChanged: _changed,
+                hint: widget.hint,
               ),
             ),
             const SizedBox(height: Gap.sm),

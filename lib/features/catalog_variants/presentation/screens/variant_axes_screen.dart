@@ -85,18 +85,10 @@ class _AxesFormState extends ConsumerState<_AxesForm>
     int? option;
     // The variants there are need a value on the new axis.
     if (widget.hasVariants) {
-      option = await showDialog<int>(
+      option = await showChoiceDialog<int>(
         context: context,
-        builder: (context) => SimpleDialog(
-          title: Text('${a.name} of the current variants'),
-          children: [
-            for (final o in a.options)
-              SimpleDialogOption(
-                onPressed: () => Navigator.of(context).pop(o.id),
-                child: Text(o.value),
-              ),
-          ],
-        ),
+        title: '${a.name} of the current variants',
+        choices: [for (final o in a.options) (o.id!, o.value)],
       );
       if (option == null) return;
     }

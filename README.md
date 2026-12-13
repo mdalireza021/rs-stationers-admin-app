@@ -1,7 +1,7 @@
 # RS Admin
 
 Flutter admin app for the RS Stationers Admin API (`docs/admin-api/`). Covers all
-19 API areas with an adaptive layout (side menu on wide screens, drawer and bottom
+25 API areas with an adaptive layout (side menu on wide screens, drawer and bottom
 bar on phones).
 
 ## Architecture

@@ -12,6 +12,7 @@ import '../../domain/entities/shipping_method.dart';
 import '../../domain/usecases/shipping_use_cases.dart';
 import '../providers/shipping_providers.dart';
 import '../widgets/charge_format.dart';
+import '../../../../core/ui/forms/forms.dart';
 
 /// Which method delivers to each district. Several districts can be assigned
 /// to a method, or have theirs removed, at once.
@@ -80,24 +81,29 @@ class _ShippingDistrictsScreenState
       AppToast.info(context, 'Add a shipping method first.');
       return;
     }
-    final method = await showDialog<ShippingMethod>(
+    final method = await showAppDialog<ShippingMethod>(
       context: context,
-      builder: (c) => SimpleDialog(
-        title: const Text('Assign to method'),
-        children: [
-          for (final m in methods)
-            ListTile(
-              contentPadding: const EdgeInsets.symmetric(horizontal: Gap.lg),
-              title: Text(m.name),
-              subtitle: Text(
-                m.active
-                    ? formatCharge(m.charge)
-                    : '${formatCharge(m.charge)} · Inactive: customers cannot '
-                          'check out',
+      builder: (c) => AppDialog(
+        title: 'Assign to method',
+        flush: true,
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final m in methods)
+              ListTile(
+                shape: const RoundedRectangleBorder(),
+                contentPadding: const EdgeInsets.symmetric(horizontal: Gap.lg),
+                title: Text(m.name),
+                subtitle: Text(
+                  m.active
+                      ? formatCharge(m.charge)
+                      : '${formatCharge(m.charge)} · Inactive: customers cannot '
+                            'check out',
+                ),
+                onTap: () => Navigator.pop(c, m),
               ),
-              onTap: () => Navigator.pop(c, m),
-            ),
-        ],
+          ],
+        ),
       ),
     );
     if (method == null || !mounted) return;
@@ -306,12 +312,9 @@ class _ShippingDistrictsScreenState
                 ],
               ),
               const SizedBox(height: Gap.sm),
-              TextField(
+              AppSearchField(
                 controller: _search,
-                decoration: const InputDecoration(
-                  prefixIcon: Icon(Icons.search),
-                  hintText: 'Search districts',
-                ),
+                hint: 'Search districts',
                 onChanged: (_) => setState(() {}),
               ),
               if (shown.isEmpty)

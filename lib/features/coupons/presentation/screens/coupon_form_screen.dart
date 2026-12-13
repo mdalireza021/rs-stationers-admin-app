@@ -417,23 +417,15 @@ class _CouponFormState extends ConsumerState<_CouponForm>
         FormSection(
           title: 'Discount',
           children: [
-            DropdownButtonFormField<DiscountType>(
+            AppSelectField<DiscountType>(
               key: ValueKey('type-$locked'),
-              initialValue: _type,
-              isExpanded: true,
-              decoration: InputDecoration(
-                labelText: 'Discount type',
-                helperText: locked ? 'Fixed: this coupon has been used' : null,
-              ),
-              items: [
-                for (final t in DiscountType.values)
-                  DropdownMenuItem(value: t, child: Text(t.label)),
+              value: _type,
+              label: 'Discount type',
+              helper: locked ? 'Fixed: this coupon has been used' : null,
+              options: [
+                for (final t in DiscountType.values) SelectOption(t, t.label),
               ],
-              onChanged: locked
-                  ? null
-                  : (t) {
-                      if (t != null) _set(() => _type = t);
-                    },
+              onChanged: locked ? null : (t) => _set(() => _type = t),
             ),
             if (!free)
               MoneyField(
@@ -525,17 +517,13 @@ class _CouponFormState extends ConsumerState<_CouponForm>
           title: 'Who and what it is for',
           columns: 1,
           children: [
-            DropdownButtonFormField<CouponScope>(
-              initialValue: _scope,
-              isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Applies to'),
-              items: [
-                for (final s in CouponScope.values)
-                  DropdownMenuItem(value: s, child: Text(s.label)),
+            AppSelectField<CouponScope>(
+              value: _scope,
+              label: 'Applies to',
+              options: [
+                for (final s in CouponScope.values) SelectOption(s, s.label),
               ],
-              onChanged: (s) {
-                if (s != null) _set(() => _scope = s);
-              },
+              onChanged: (s) => _set(() => _scope = s),
             ),
             if (_scope == CouponScope.products)
               _chips(

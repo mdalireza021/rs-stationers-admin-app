@@ -17,6 +17,7 @@ import 'package:rs_sta_admin_app/features/directory/domain/entities/place_input.
 import 'package:rs_sta_admin_app/features/directory/domain/repositories/directory_repository.dart';
 import 'package:rs_sta_admin_app/features/directory/presentation/providers/directory_providers.dart';
 import 'package:rs_sta_admin_app/features/directory/presentation/screens/district_form_screen.dart';
+import 'package:rs_sta_admin_app/core/ui/forms/forms.dart';
 
 class _Directory implements DirectoryRepository {
   _Directory(this.detail);
@@ -216,7 +217,7 @@ void main() {
     expect(find.text('Required'), findsOneWidget);
     expect(repo.savedDistricts, isEmpty);
 
-    await t.enterText(find.widgetWithText(TextFormField, 'Name *'), 'Gazipur');
+    await t.enterText(find.widgetWithText(AppTextField, 'Name *'), 'Gazipur');
     await t.tap(find.text('Save'));
     await t.pumpAndSettle();
     final (id, input) = repo.savedDistricts.single;
@@ -231,7 +232,7 @@ void main() {
     final repo = await _pump(t, existing: _dhaka(cities: [_mirpur]));
     expect(find.text('Mirpur'), findsOneWidget);
     await t.enterText(
-      find.widgetWithText(TextFormField, 'Name *'),
+      find.widgetWithText(AppTextField, 'Name *'),
       'Dhaka North',
     );
     await t.tap(find.text('Save'));
@@ -269,7 +270,7 @@ void main() {
     await t.enterText(
       find.descendant(
         of: dialog,
-        matching: find.widgetWithText(TextFormField, 'Name *'),
+        matching: find.widgetWithText(AppTextField, 'Name *'),
       ),
       'Uttara',
     );

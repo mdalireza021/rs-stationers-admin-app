@@ -19,6 +19,7 @@ import 'package:rs_sta_admin_app/features/shipping/presentation/screens/shipping
 import 'package:rs_sta_admin_app/features/shipping/presentation/screens/shipping_screen.dart';
 import 'package:rs_sta_admin_app/features/shipping/presentation/widgets/charge_field.dart';
 import 'package:rs_sta_admin_app/features/shipping/presentation/widgets/unmapped_districts_card.dart';
+import 'package:rs_sta_admin_app/core/ui/forms/forms.dart';
 
 /// Records every request and answers from [answer].
 class _Adapter implements HttpClientAdapter {
@@ -364,10 +365,10 @@ void main() {
     final repo = _Repo();
     await _pump(t, repo, '/shipping');
     await _tap(t, find.text('Add method'));
-    await t.enterText(find.widgetWithText(TextFormField, 'Name *'), 'Express');
+    await t.enterText(find.widgetWithText(AppTextField, 'Name *'), 'Express');
     await _tap(t, _button('Save'));
     expect(repo.created, isEmpty);
-    await t.enterText(find.widgetWithText(TextFormField, 'Charge *'), '200');
+    await t.enterText(find.widgetWithText(AppTextField, 'Charge *'), '200');
     await _tap(t, _button('Save'));
     expect(repo.created.single.$1.name, 'Express');
     expect(repo.created.single.$2, 200);
@@ -378,7 +379,7 @@ void main() {
     final repo = _Repo();
     await _pump(t, repo, '/shipping/1');
     await _tap(t, find.byTooltip('Edit'));
-    expect(find.widgetWithText(TextFormField, 'Charge *'), findsNothing);
+    expect(find.widgetWithText(AppTextField, 'Charge *'), findsNothing);
     await _tap(t, _button('Save'));
     expect(repo.updated.single.$1, 1);
     expect(repo.updated.single.$2.active, isTrue);
@@ -397,7 +398,7 @@ void main() {
     final repo = _Repo()..meanwhile = 95;
     await _pump(t, repo, '/shipping/1');
     await _tap(t, find.text('Change charge'));
-    final field = find.widgetWithText(TextFormField, 'New charge *');
+    final field = find.widgetWithText(AppTextField, 'New charge *');
     await t.enterText(field, '90');
     await _tap(t, _button('Save'));
     expect(repo.charges, isEmpty);

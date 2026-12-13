@@ -15,6 +15,7 @@ import '../features/home_sliders/presentation/screens/home_sliders_screen.dart';
 import '../features/maintenance/presentation/screens/maintenance_screen.dart';
 import '../features/message_queue/presentation/screens/message_queue_screen.dart';
 import '../features/message_templates/presentation/screens/message_templates_screen.dart';
+import '../features/languages/presentation/screens/languages_screen.dart';
 import '../features/mobile_config/presentation/screens/mobile_config_screen.dart';
 import '../features/mobile_devices/presentation/screens/mobile_devices_screen.dart';
 import '../features/orders/presentation/screens/orders_screen.dart';
@@ -192,6 +193,14 @@ final adminAreas = <AdminArea>[
     NavGroup.mobileApi,
     'ManageMobileApiConfiguration',
     (_) => const MobileConfigScreen(),
+  ),
+  AdminArea(
+    '/languages',
+    'Languages',
+    Icons.translate,
+    NavGroup.mobileApi,
+    'ManageMobileApiConfiguration',
+    (_) => const LanguagesScreen(),
   ),
   AdminArea(
     '/mobile-devices',

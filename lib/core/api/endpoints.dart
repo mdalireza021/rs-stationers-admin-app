@@ -6,15 +6,7 @@ abstract final class Endpoints {
   // Reports
   static const dashboard = '/admin/reports/dashboard';
 
-  // Products
-  static const products = '/admin/products';
-  static String product(int id) => '$products/$id';
-  static String productPublished(int id) => '${product(id)}/published';
-  static String productStock(int id) => '${product(id)}/stock';
-  static const productsExport = '$products/export';
-
-  // New catalog. Its ids are not those of the old product, category and
-  // manufacturer routes above.
+  // Catalog: products, variants, prices, inventory, categories and brands.
   static const catalog = '/admin/catalog';
   static const catalogBrands = '$catalog/brands';
   static const catalogCategories = '$catalog/categories';
@@ -27,14 +19,6 @@ abstract final class Endpoints {
       '${catalogVariants(productId)}/$variantId';
   static const inventory = '$catalog/inventory';
   static const reservations = '$catalog/reservations';
-
-  // Categories
-  static const categories = '/admin/categories';
-  static String category(int id) => '$categories/$id';
-
-  // Manufacturers
-  static const manufacturers = '/admin/manufacturers';
-  static String manufacturer(int id) => '$manufacturers/$id';
 
   // Orders
   static const orders = '/admin/orders';
@@ -81,6 +65,17 @@ abstract final class Endpoints {
       '${widgetZoneProduct(id, productId)}/position';
   static const emails = '/admin/emails';
   static const messageTemplates = '/admin/message-templates';
+
+  // Languages and translations
+  static const languages = '/admin/languages';
+  static String language(int id) => '$languages/$id';
+  static String languageStatus(int id) => '${language(id)}/status';
+  static String languageDefault(int id) => '${language(id)}/default';
+  static String languageBulkResources(int id) => '${language(id)}/resources';
+  static const languageResources = '/admin/language-resources';
+  static String languageResource(int id) => '$languageResources/$id';
+  static const translations = '/admin/translations';
+  static const translationsMissing = '$translations/missing';
 
   // Mobile app
   static const mobileDevices = '/admin/mobile-devices';

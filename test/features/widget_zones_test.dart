@@ -19,6 +19,7 @@ import 'package:rs_sta_admin_app/features/widget_zones/presentation/screens/widg
 import 'package:rs_sta_admin_app/features/widget_zones/presentation/screens/widget_zone_form_screen.dart';
 import 'package:rs_sta_admin_app/features/widget_zones/presentation/screens/widget_zones_screen.dart';
 import 'package:rs_sta_admin_app/features/widget_zones/presentation/screens/zone_product_picker_screen.dart';
+import 'package:rs_sta_admin_app/core/ui/forms/forms.dart';
 
 /// Records every request and answers from [answer] (status 200 by default).
 class _Adapter implements HttpClientAdapter {
@@ -510,11 +511,11 @@ void main() {
       final repo = _Repo();
       await _pump(t, repo, '/widget-zones/new');
       await t.enterText(
-        find.widgetWithText(TextFormField, 'Name *'),
+        find.widgetWithText(AppTextField, 'Name *'),
         'Summer sale',
       );
       await t.enterText(
-        find.widgetWithText(TextFormField, 'System name'),
+        find.widgetWithText(AppTextField, 'System name'),
         'Summer Sale!',
       );
       await t.tap(find.text('Create zone'));
@@ -527,7 +528,7 @@ void main() {
       final repo = _Repo();
       await _pump(t, repo, '/widget-zones/new');
       await t.enterText(
-        find.widgetWithText(TextFormField, 'Name *'),
+        find.widgetWithText(AppTextField, 'Name *'),
         'Summer sale',
       );
       await t.tap(find.text('Create zone'));
@@ -549,7 +550,7 @@ void main() {
       final repo = _Repo();
       await _pump(t, repo, '/widget-zones/1/edit');
       await t.enterText(
-        find.widgetWithText(TextFormField, 'Name *'),
+        find.widgetWithText(AppTextField, 'Name *'),
         'Top picks',
       );
       await t.tap(find.text('Save changes'));

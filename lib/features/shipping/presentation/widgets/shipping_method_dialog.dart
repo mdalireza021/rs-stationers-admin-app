@@ -14,7 +14,7 @@ import 'method_actions.dart';
 Future<ShippingMethod?> showShippingMethodDialog(
   BuildContext context, {
   ShippingMethod? method,
-}) => showDialog<ShippingMethod>(
+}) => showAppDialog<ShippingMethod>(
   context: context,
   builder: (_) => _ShippingMethodDialog(method: method),
 );
@@ -99,11 +99,8 @@ class _ShippingMethodDialogState extends ConsumerState<_ShippingMethodDialog>
   Widget build(BuildContext context) => UnsavedChangesGuard(
     dirty: dirty,
     onLeave: () => Navigator.pop(context),
-    child: AlertDialog(
-      title: Text(
-        widget.method == null ? 'Add shipping method' : 'Edit method',
-      ),
-      scrollable: true,
+    child: AppDialog(
+      title: widget.method == null ? 'Add shipping method' : 'Edit method',
       content: SizedBox(
         width: 440,
         child: Form(

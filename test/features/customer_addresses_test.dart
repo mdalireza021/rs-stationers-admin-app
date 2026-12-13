@@ -31,6 +31,7 @@ import 'package:rs_sta_admin_app/features/directory/domain/entities/city.dart';
 import 'package:rs_sta_admin_app/features/directory/domain/entities/district_summary.dart';
 import 'package:rs_sta_admin_app/features/directory/domain/repositories/directory_repository.dart';
 import 'package:rs_sta_admin_app/features/directory/presentation/providers/directory_providers.dart';
+import 'package:rs_sta_admin_app/core/ui/forms/forms.dart';
 
 // The response of the API doc's POST example.
 const _office = <String, dynamic>{
@@ -253,7 +254,7 @@ Future<void> _pump(
   await t.pumpAndSettle();
 }
 
-Finder _field(String label) => find.widgetWithText(TextFormField, label);
+Finder _field(String label) => find.widgetWithText(AppTextField, label);
 
 Future<void> _tap(WidgetTester t, Finder f) async {
   await t.ensureVisible(f);
@@ -263,7 +264,16 @@ Future<void> _tap(WidgetTester t, Finder f) async {
 }
 
 Future<void> _pick(WidgetTester t, String dropdown, String option) async {
-  await _tap(t, find.widgetWithText(InputDecorator, dropdown));
+  await _tap(
+    t,
+    find.descendant(
+      of: find.ancestor(
+        of: find.text(dropdown),
+        matching: find.byWidgetPredicate((w) => w is AppSelectField),
+      ),
+      matching: find.byType(InputDecorator),
+    ),
+  );
   await t.tap(find.text(option).last);
   await t.pumpAndSettle();
 }

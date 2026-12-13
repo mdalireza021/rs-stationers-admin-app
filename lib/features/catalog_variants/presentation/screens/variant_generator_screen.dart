@@ -11,6 +11,7 @@ import '../../../catalog_products/domain/entities/catalog_product.dart';
 import '../../../catalog_products/presentation/providers/catalog_products_providers.dart';
 import '../../domain/entities/variant.dart';
 import '../providers/variants_providers.dart';
+import '../../../../core/ui/forms/forms.dart';
 
 /// Choose options, preview the combinations, then save the ones to keep.
 class VariantGeneratorScreen extends ConsumerStatefulWidget {
@@ -194,13 +195,13 @@ class _VariantGeneratorScreenState
               ),
               const SizedBox(height: Gap.md),
             ],
-          TextField(
+          AppTextField(
             controller: _prefix,
+            label: 'SKU prefix',
+            labelTrailing: const Text('Optional'),
+            helper: 'Left blank, the product slug is used',
+            autocorrect: false,
             onChanged: (_) => _changed(() {}),
-            decoration: const InputDecoration(
-              labelText: 'SKU prefix (optional)',
-              helperText: 'Left blank, the product slug is used',
-            ),
           ),
           const SizedBox(height: Gap.md),
           FilledButton.tonal(
@@ -226,19 +227,17 @@ class _VariantGeneratorScreenState
                   Expanded(
                     child: Padding(
                       padding: const EdgeInsets.symmetric(vertical: Gap.xs),
-                      child: TextField(
+                      child: AppTextField(
                         controller: _skus[i],
+                        label: row.exists ? 'Already exists' : 'SKU',
                         enabled: !row.exists,
                         autocorrect: false,
-                        decoration: InputDecoration(
-                          labelText: row.exists ? 'Already exists' : 'SKU',
-                          errorText:
-                              row.skuTaken &&
-                                  !row.exists &&
-                                  _skus[i].text == row.sku
-                              ? 'Used elsewhere, change it'
-                              : null,
-                        ),
+                        serverError:
+                            row.skuTaken &&
+                                !row.exists &&
+                                _skus[i].text == row.sku
+                            ? 'Used elsewhere, change it'
+                            : null,
                         onChanged: (_) => setState(() {}),
                       ),
                     ),

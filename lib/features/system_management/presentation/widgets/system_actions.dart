@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,10 +12,12 @@ import '../../../../core/error/failures.dart';
 import '../../../../core/result.dart';
 import '../../../../core/ui/feedback.dart';
 import '../../../../core/ui/tokens.dart';
+import '../../data/datasources/bucket_transfer.dart';
 import '../../domain/entities/system_job.dart';
 import '../../domain/entities/system_restore.dart';
 import '../providers/system_providers.dart';
 import 'system_widgets.dart';
+import '../../../../core/ui/forms/forms.dart';
 
 /// The error text of a failure, with the server's reasons below it.
 String failureText(Failure f) => [f.message, ...f.details].join('\n');
@@ -22,7 +25,7 @@ String failureText(Failure f) => [f.message, ...f.details].join('\n');
 /// Asks for a note and starts a backup. The page that follows shows its
 /// progress.
 Future<void> startBackupFlow(BuildContext context, WidgetRef ref) async {
-  final note = await showDialog<String>(
+  final note = await showAppDialog<String>(
     context: context,
     builder: (_) => const _NoteDialog(),
   );
@@ -61,26 +64,19 @@ class _NoteDialogState extends State<_NoteDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Back up the database'),
-    content: Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'Makes a downloadable .dump of the development database. It can '
-          'take a few minutes.',
-        ),
-        const SizedBox(height: Gap.md),
-        TextField(
-          controller: _note,
-          maxLength: 120,
-          decoration: const InputDecoration(
-            labelText: 'Note (optional)',
-            hintText: 'before the price update',
-          ),
-        ),
-      ],
+  Widget build(BuildContext context) => AppDialog(
+    icon: Icons.backup_outlined,
+    title: 'Back up the database',
+    subtitle:
+        'Makes a downloadable .dump of the development database. It can '
+        'take a few minutes.',
+    content: AppTextField(
+      controller: _note,
+      label: 'Note',
+      labelTrailing: const Text('Optional'),
+      hint: 'before the price update',
+      maxLength: 120,
+      textInputAction: TextInputAction.done,
     ),
     actions: [
       TextButton(
@@ -100,7 +96,7 @@ Future<void> createRecoveryPointFlow(
   BuildContext context,
   WidgetRef ref,
 ) async {
-  final label = await showDialog<String>(
+  final label = await showAppDialog<String>(
     context: context,
     builder: (_) => const _LabelDialog(),
   );
@@ -150,28 +146,21 @@ class _LabelDialogState extends State<_LabelDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: const Text('New recovery point'),
-    content: Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'Saves the database as it is now, so it can be returned to in '
-          'seconds. The Neon plan limits how many can exist.',
-        ),
-        const SizedBox(height: Gap.md),
-        TextField(
-          controller: _label,
-          autocorrect: false,
-          decoration: InputDecoration(
-            labelText: 'Label (optional)',
-            hintText: 'before-import',
-            errorText: _error,
-          ),
-          onChanged: (_) => setState(() {}),
-        ),
-      ],
+  Widget build(BuildContext context) => AppDialog(
+    icon: Icons.restore_rounded,
+    title: 'New recovery point',
+    subtitle:
+        'Saves the database as it is now, so it can be returned to in '
+        'seconds. The Neon plan limits how many can exist.',
+    content: AppTextField(
+      controller: _label,
+      label: 'Label',
+      labelTrailing: const Text('Optional'),
+      hint: 'before-import',
+      autocorrect: false,
+      textInputAction: TextInputAction.done,
+      serverError: _error,
+      onChanged: (_) => setState(() {}),
     ),
     actions: [
       TextButton(
@@ -263,18 +252,38 @@ Future<void> downloadBackupFlow(
       .read(systemRepositoryProvider)
       .downloadTicket(backupId);
   if (!context.mounted) return;
-  final DownloadTicket ticket;
-  switch (ticketResult) {
-    case Ok(:final value):
-      ticket = value;
-    case Err(:final failure):
-      AppToast.error(context, failureText(failure));
-      return;
+  if (ticketResult is Err<DownloadTicket>) {
+    AppToast.error(context, failureText(ticketResult.failure));
+    return;
   }
+  final ticket = (ticketResult as Ok<DownloadTicket>).value;
   final transfer = ref.read(bucketTransferProvider);
   final cancel = CancelToken();
   final progress = ValueNotifier<double?>(null);
   final navigator = Navigator.of(context, rootNavigator: true);
+  _showDownloadDialog(context, ticket.filename, progress, cancel);
+  final outcome = await _downloadAndShare(
+    transfer: transfer,
+    ticket: ticket,
+    cancel: cancel,
+    progress: progress,
+    closeDialog: navigator.pop,
+  );
+  progress.dispose();
+  if (!context.mounted) return;
+  if (outcome.error != null) {
+    AppToast.error(context, outcome.error!);
+  } else if (outcome.shared) {
+    AppToast.success(context, 'Shared ${ticket.filename}');
+  }
+}
+
+void _showDownloadDialog(
+  BuildContext context,
+  String filename,
+  ValueNotifier<double?> progress,
+  CancelToken cancel,
+) {
   showDialog<void>(
     context: context,
     barrierDismissible: false,
@@ -288,7 +297,7 @@ Future<void> downloadBackupFlow(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(ticket.filename),
+              Text(filename),
               const SizedBox(height: Gap.md),
               LinearProgressIndicator(value: p),
             ],
@@ -303,49 +312,64 @@ Future<void> downloadBackupFlow(
       ),
     ),
   );
+}
+
+/// What a download-and-share attempt ended in.
+class _ShareOutcome {
+  const _ShareOutcome({this.error, this.shared = false});
+  final String? error;
+  final bool shared;
+}
+
+// Kept apart from the dialog code: one function mixing awaits in try, catch
+// and finally crashed the Dart AOT compiler.
+Future<_ShareOutcome> _downloadAndShare({
+  required BucketTransfer transfer,
+  required DownloadTicket ticket,
+  required CancelToken cancel,
+  required ValueNotifier<double?> progress,
+  required void Function() closeDialog,
+}) async {
+  final safe = ticket.filename.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
   File? file;
-  String? error;
-  var shared = false;
   try {
-    final dir = Directory(
-      '${(await getTemporaryDirectory()).path}/system_backups',
-    );
-    final safe = ticket.filename.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
-    file = File('${dir.path}/$safe');
+    final tmp = await getTemporaryDirectory();
+    final target = File('${tmp.path}/system_backups/$safe');
+    file = target;
     await transfer.download(
       ticket.request,
-      file,
+      target,
       expectedSha256: ticket.sha256,
       cancelToken: cancel,
       onProgress: (done, total) =>
           progress.value = total > 0 ? done / total : null,
     );
-    navigator.pop();
+    closeDialog();
     final result = await SharePlus.instance.share(
       ShareParams(
-        files: [XFile(file.path, name: safe)],
+        files: [XFile(target.path, name: safe)],
         subject: safe,
       ),
     );
-    shared = result.status != ShareResultStatus.dismissed;
+    return _ShareOutcome(shared: result.status != ShareResultStatus.dismissed);
   } on Failure catch (f) {
-    navigator.pop();
-    if (f.message != 'Cancelled') error = failureText(f);
+    closeDialog();
+    return _ShareOutcome(
+      error: f.message == 'Cancelled' ? null : failureText(f),
+    );
   } catch (_) {
-    navigator.pop();
-    error = 'The download could not be saved.';
+    closeDialog();
+    return const _ShareOutcome(error: 'The download could not be saved.');
   } finally {
-    progress.dispose();
-    try {
-      if (file != null && await file.exists()) await file.delete();
-    } catch (_) {}
+    unawaited(_deleteQuietly(file));
   }
-  if (!context.mounted) return;
-  if (error != null) {
-    AppToast.error(context, error);
-  } else if (shared) {
-    AppToast.success(context, 'Shared ${ticket.filename}');
-  }
+}
+
+Future<void> _deleteQuietly(File? file) async {
+  if (file == null) return;
+  try {
+    if (await file.exists()) await file.delete();
+  } catch (_) {}
 }
 
 /// Opens the restore page for a source.

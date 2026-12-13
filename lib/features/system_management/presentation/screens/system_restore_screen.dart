@@ -13,6 +13,7 @@ import '../../data/datasources/dump_picker.dart';
 import '../../domain/entities/system_restore.dart';
 import '../providers/system_providers.dart';
 import '../widgets/system_widgets.dart';
+import '../../../../core/ui/forms/forms.dart';
 
 /// The largest dump the server accepts.
 const maxDumpBytes = 2 * 1024 * 1024 * 1024;
@@ -360,27 +361,22 @@ class _SystemRestoreScreenState extends ConsumerState<SystemRestoreScreen> {
           children: [
             Text('Confirm', style: t.titleMedium),
             const SizedBox(height: Gap.sm),
-            Text('Type ${preview.confirmationPhrase} to confirm.'),
-            const SizedBox(height: Gap.sm),
-            TextField(
+            AppTextField(
               controller: _phrase,
+              label: 'Type ${preview.confirmationPhrase} to confirm',
+              hint: preview.confirmationPhrase,
               autocorrect: false,
-              enableSuggestions: false,
-              decoration: InputDecoration(hintText: preview.confirmationPhrase),
               onChanged: (_) => setState(() {}),
             ),
-            const SizedBox(height: Gap.md),
-            const Text('Enter your password again.'),
-            const SizedBox(height: Gap.sm),
-            TextField(
+            const SizedBox(height: FieldTokens.stack),
+            AppTextField(
               controller: _password,
+              label: 'Your password',
+              helper: 'Enter your password again.',
               obscureText: true,
               autocorrect: false,
-              enableSuggestions: false,
-              decoration: InputDecoration(
-                labelText: 'Password',
-                errorText: _passwordError,
-              ),
+              textInputAction: TextInputAction.done,
+              serverError: _passwordError,
               onChanged: (_) => setState(() => _passwordError = null),
             ),
             const SizedBox(height: Gap.md),

@@ -153,17 +153,16 @@ class _AddressFormFieldsState extends ConsumerState<AddressFormFields> {
           maxLength: 200,
           autofill: const [AutofillHints.name],
         ),
-        DropdownButtonFormField<AddressType>(
-          initialValue: _c.type,
-          isExpanded: true,
-          forceErrorText: _error('addressType'),
-          decoration: const InputDecoration(labelText: 'Address type *'),
-          items: [
-            for (final t in AddressType.values)
-              DropdownMenuItem(value: t, child: Text(t.label)),
+        AppSelectField<AddressType>(
+          value: _c.type,
+          label: 'Address type',
+          required: true,
+          serverError: _error('addressType'),
+          options: [
+            for (final t in AddressType.values) SelectOption(t, t.label),
           ],
           onChanged: widget.enabled
-              ? (v) => _changed('addressType', () => _c.type = v ?? _c.type)
+              ? (v) => _changed('addressType', () => _c.type = v)
               : null,
         ),
         if (s.addressPhoneEnabled)
@@ -253,20 +252,14 @@ class _AddressFormFieldsState extends ConsumerState<AddressFormFields> {
     }
 
     return [
-      DropdownButtonFormField<int>(
+      AppSelectField<int>(
         key: ValueKey('district-${options.length}'),
-        initialValue: districtValue,
-        isExpanded: true,
-        forceErrorText: _error('districtId'),
-        validator: (v) => v == null ? 'Required' : null,
-        decoration: InputDecoration(
-          labelText: 'District *',
-          helperText: districts.isLoading ? 'Loading…' : null,
-        ),
-        items: [
-          for (final d in options)
-            DropdownMenuItem(value: d.districtId, child: Text(d.name)),
-        ],
+        value: districtValue,
+        label: 'District',
+        required: true,
+        serverError: _error('districtId'),
+        hint: districts.isLoading ? 'Loading…' : 'Select a district',
+        options: [for (final d in options) SelectOption(d.districtId, d.name)],
         onChanged: widget.enabled
             ? (v) => _changed('districtId', () {
                 _c.districtId = v;
@@ -286,19 +279,15 @@ class _AddressFormFieldsState extends ConsumerState<AddressFormFields> {
                 : () => ref.invalidate(publishedCitiesProvider(districtId!)),
           )
         else if (cities.isLoading || cityOptions.isNotEmpty)
-          DropdownButtonFormField<int>(
+          AppSelectField<int>(
             key: ValueKey('city-$districtId-${cityOptions.length}'),
-            initialValue: cityValue,
-            isExpanded: true,
-            forceErrorText: _error('cityId'),
-            validator: (v) => v == null ? 'Required' : null,
-            decoration: InputDecoration(
-              labelText: 'City *',
-              helperText: cities.isLoading ? 'Loading…' : null,
-            ),
-            items: [
-              for (final c in cityOptions)
-                DropdownMenuItem(value: c.cityId, child: Text(c.name)),
+            value: cityValue,
+            label: 'City',
+            required: true,
+            serverError: _error('cityId'),
+            hint: cities.isLoading ? 'Loading…' : 'Select a city',
+            options: [
+              for (final c in cityOptions) SelectOption(c.cityId, c.name),
             ],
             onChanged: widget.enabled
                 ? (v) => _changed('cityId', () => _c.cityId = v)

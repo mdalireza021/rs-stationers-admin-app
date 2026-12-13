@@ -8,6 +8,7 @@ import 'package:rs_sta_admin_app/features/mobile_config/domain/entities/mobile_c
 import 'package:rs_sta_admin_app/features/mobile_config/domain/repositories/mobile_config_repository.dart';
 import 'package:rs_sta_admin_app/features/mobile_config/presentation/providers/mobile_config_providers.dart';
 import 'package:rs_sta_admin_app/features/mobile_config/presentation/screens/mobile_config_screen.dart';
+import 'package:rs_sta_admin_app/core/ui/forms/forms.dart';
 
 const _appJson = <String, dynamic>{
   'showHomepageSlider': true,
@@ -70,7 +71,7 @@ Future<void> _pump(WidgetTester t, _Repo repo) async {
   await t.pumpAndSettle();
 }
 
-Finder _field(String label) => find.widgetWithText(TextFormField, label);
+Finder _field(String label) => find.widgetWithText(AppTextField, label);
 
 Future<void> _tap(WidgetTester t, Finder finder) async {
   await t.ensureVisible(finder);
@@ -249,8 +250,8 @@ void main() {
     await _pump(t, repo);
 
     // maxLength stops typing past 200, so set the text directly.
-    final field = t.widget<TextFormField>(_field('Return policy'));
-    field.controller!.text = 'x' * 201;
+    final field = t.widget<AppTextField>(_field('Return policy'));
+    field.controller.text = 'x' * 201;
     await _save(t);
 
     expect(repo.saved, isEmpty);

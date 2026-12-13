@@ -43,24 +43,19 @@ class OrderItemsEditScreen extends ConsumerWidget {
 
 class _Line {
   _Line.kept(OrderLine l)
-    : productId = l.variantId == null ? l.productId : null,
-      variantId = l.variantId,
-      attributes = l.attributes,
-      title = l.productName,
+    : variantId = l.variantId,
+      title = l.variantTitle,
       detail = [
-        if (l.attributeInfo.isNotEmpty) l.attributeInfo else ?l.variantTitle,
+        if (l.selectedAttributes.isNotEmpty) l.selectedAttributes,
         ?l.sku,
         'now ${formatTaka(l.unitPrice, exact: true)} each',
       ].join(' · '),
       quantity = TextEditingController(text: '${l.quantity}');
 
-  _Line.added(int this.variantId, this.title, this.detail)
-    : productId = null,
-      attributes = const [],
-      quantity = TextEditingController(text: '1');
+  _Line.added(this.variantId, this.title, this.detail)
+    : quantity = TextEditingController(text: '1');
 
-  final int? productId, variantId;
-  final List<({int attributeId, List<int> valueIds})> attributes;
+  final int variantId;
   final String title, detail;
   final TextEditingController quantity;
   final price = TextEditingController();
@@ -149,9 +144,7 @@ class _ItemsFormState extends ConsumerState<_ItemsForm>
               lines: [
                 for (final l in _lines)
                   OrderLineInput(
-                    productId: l.productId,
                     variantId: l.variantId,
-                    attributes: l.attributes,
                     quantity: int.parse(l.quantity.text.trim()),
                     unitPrice: double.tryParse(l.price.text.trim()),
                   ),

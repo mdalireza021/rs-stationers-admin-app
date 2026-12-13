@@ -4,12 +4,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rs_sta_admin_app/core/error/failures.dart';
 import 'package:rs_sta_admin_app/core/result.dart';
-import 'package:rs_sta_admin_app/core/ui/forms/date_time_field.dart';
-import 'package:rs_sta_admin_app/features/categories/data/models/category_detail_model.dart';
-import 'package:rs_sta_admin_app/features/categories/domain/entities/category_detail.dart';
-import 'package:rs_sta_admin_app/features/categories/domain/entities/category_summary.dart';
-import 'package:rs_sta_admin_app/features/categories/domain/repositories/categories_repository.dart';
-import 'package:rs_sta_admin_app/features/categories/presentation/providers/categories_providers.dart';
+import 'package:rs_sta_admin_app/core/api/paged.dart';
+import 'package:rs_sta_admin_app/features/catalog_groups/domain/entities/catalog_group.dart';
+import 'package:rs_sta_admin_app/features/catalog_groups/domain/repositories/catalog_groups_repository.dart';
+import 'package:rs_sta_admin_app/features/catalog_groups/presentation/providers/catalog_groups_providers.dart';
 import 'package:rs_sta_admin_app/features/home_sliders/data/models/slider_detail_model.dart';
 import 'package:rs_sta_admin_app/features/home_sliders/domain/entities/slider_detail.dart';
 import 'package:rs_sta_admin_app/features/home_sliders/domain/entities/slider_summary.dart';
@@ -17,6 +15,7 @@ import 'package:rs_sta_admin_app/features/home_sliders/domain/repositories/home_
 import 'package:rs_sta_admin_app/features/home_sliders/domain/usecases/slider_use_cases.dart';
 import 'package:rs_sta_admin_app/features/home_sliders/presentation/providers/home_sliders_providers.dart';
 import 'package:rs_sta_admin_app/features/home_sliders/presentation/screens/slider_form_screen.dart';
+import 'package:rs_sta_admin_app/core/ui/forms/forms.dart';
 
 class _Sliders implements HomeSlidersRepository {
   _Sliders([this.detail]);
@@ -44,31 +43,33 @@ class _Sliders implements HomeSlidersRepository {
   }
 }
 
-class _Categories implements CategoriesRepository {
+class _Groups implements CatalogGroupsRepository {
   @override
-  Future<Result<List<CategorySummary>>> getCategories() async => const Ok([
-    CategorySummary(
-      categoryId: 4,
-      name: 'Art supplies',
-      seName: 'art',
-      parentCategoryId: null,
-      published: true,
-      displayOrder: 0,
-      showOnHomepage: false,
-      includeInTopMenu: true,
-    ),
-  ]);
+  Future<Result<List<CatalogGroup>>> all(GroupKind kind) async => Ok(
+    kind == GroupKind.category
+        ? const [CatalogGroup(id: 4, name: 'Art supplies')]
+        : const [],
+  );
 
   @override
-  Future<Result<CategoryDetail>> getCategory(int id) async =>
-      Ok(categoryDetailFromJson({'categoryId': id, 'name': 'x'}));
-
-  @override
-  Future<Result<CategoryDetail>> saveCategory(int? id, CategoryInput i) =>
+  Future<Result<Paged<CatalogGroup>>> list(GroupKind k, ListParams p) =>
       throw UnimplementedError();
 
   @override
-  Future<Result<void>> deleteCategory(int id) => throw UnimplementedError();
+  Future<Result<CatalogGroup>> get(GroupKind k, int id) =>
+      throw UnimplementedError();
+
+  @override
+  Future<Result<CatalogGroup>> save(GroupKind k, CatalogGroup g) =>
+      throw UnimplementedError();
+
+  @override
+  Future<Result<CatalogGroup>> setActive(GroupKind k, int id, bool a) =>
+      throw UnimplementedError();
+
+  @override
+  Future<Result<void>> delete(GroupKind k, int id) =>
+      throw UnimplementedError();
 }
 
 final _existing = SliderDetail(
@@ -92,7 +93,7 @@ Future<_Sliders> _pump(WidgetTester t, {SliderDetail? existing}) async {
     ProviderScope(
       overrides: [
         homeSlidersRepositoryProvider.overrideWithValue(repo),
-        categoriesRepositoryProvider.overrideWithValue(_Categories()),
+        catalogGroupsRepositoryProvider.overrideWithValue(_Groups()),
       ],
       child: MaterialApp.router(
         routerConfig: GoRouter(
@@ -221,7 +222,7 @@ void main() {
     expect(find.text('Edit slide'), findsOneWidget);
     expect(find.textContaining('Art supplies'), findsOneWidget);
     await t.enterText(
-      find.widgetWithText(TextFormField, 'Title'),
+      find.widgetWithText(AppTextField, 'Title'),
       'School is back',
     );
     await t.tap(find.text('Save'));
@@ -247,7 +248,7 @@ void main() {
     expect(repo.saved, isEmpty);
 
     await t.enterText(
-      find.widgetWithText(TextFormField, 'URL *'),
+      find.widgetWithText(AppTextField, 'URL *'),
       'https://rs.example.com/offers',
     );
     await t.tap(find.text('Save'));

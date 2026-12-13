@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../error/failures.dart';
+import 'dialogs.dart';
+import 'theme.dart';
 import 'tokens.dart';
 
 enum ToastKind { success, error, info }
@@ -139,34 +141,28 @@ class _ConfirmDialogState extends State<_ConfirmDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return AlertDialog(
-      icon: widget.icon == null
-          ? null
-          : Icon(
-              widget.icon,
-              color: widget.destructive ? scheme.error : scheme.primary,
+    return AppDialog(
+      icon: widget.icon,
+      destructive: widget.destructive,
+      title: widget.title,
+      maxWidth: 420,
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(widget.message),
+          if (widget.requireText != null) ...[
+            const SizedBox(height: Gap.md),
+            Text('Type ${widget.requireText} to confirm.'),
+            const SizedBox(height: Gap.sm),
+            TextField(
+              controller: _typed,
+              autofocus: true,
+              autocorrect: false,
+              onChanged: (_) => setState(() {}),
             ),
-      title: Text(widget.title),
-      content: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 420),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(widget.message),
-            if (widget.requireText != null) ...[
-              const SizedBox(height: Gap.md),
-              Text('Type ${widget.requireText} to confirm.'),
-              const SizedBox(height: Gap.sm),
-              TextField(
-                controller: _typed,
-                autofocus: true,
-                onChanged: (_) => setState(() {}),
-              ),
-            ],
           ],
-        ),
+        ],
       ),
       actions: [
         TextButton(
@@ -174,12 +170,7 @@ class _ConfirmDialogState extends State<_ConfirmDialog> {
           child: Text(widget.cancel),
         ),
         FilledButton(
-          style: widget.destructive
-              ? FilledButton.styleFrom(
-                  backgroundColor: scheme.error,
-                  foregroundColor: scheme.onError,
-                )
-              : null,
+          style: widget.destructive ? AppButtonStyles.danger(context) : null,
           onPressed: _ok ? () => Navigator.pop(context, true) : null,
           child: Text(widget.confirm),
         ),

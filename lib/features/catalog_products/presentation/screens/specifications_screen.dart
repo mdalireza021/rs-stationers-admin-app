@@ -160,13 +160,13 @@ class _SpecsFormState extends ConsumerState<_SpecsForm>
               : 'Enter a number',
         );
       case AttributeInputType.boolean:
-        return DropdownButtonFormField<bool?>(
-          initialValue: _bools[id],
-          decoration: InputDecoration(labelText: label),
-          items: const [
-            DropdownMenuItem(value: null, child: Text('Not set')),
-            DropdownMenuItem(value: true, child: Text('Yes')),
-            DropdownMenuItem(value: false, child: Text('No')),
+        return AppSelectField<bool?>(
+          value: _bools[id],
+          label: label,
+          options: const [
+            SelectOption(null, 'Not set'),
+            SelectOption(true, 'Yes'),
+            SelectOption(false, 'No'),
           ],
           onChanged: (v) {
             setState(() => _bools[id] = v);
@@ -175,27 +175,30 @@ class _SpecsFormState extends ConsumerState<_SpecsForm>
         );
       case AttributeInputType.select || AttributeInputType.multiSelect:
         final many = a.inputType == AttributeInputType.multiSelect;
-        return InputDecorator(
-          decoration: InputDecoration(labelText: label),
-          child: Wrap(
-            spacing: Gap.sm,
-            runSpacing: Gap.xs,
-            children: [
-              for (final o in a.options)
-                FilterChip(
-                  label: Text(o.value),
-                  selected: _options[id]!.contains(o.id),
-                  onSelected: (on) {
-                    setState(() {
-                      if (!many) _options[id]!.clear();
-                      on
-                          ? _options[id]!.add(o.id!)
-                          : _options[id]!.remove(o.id);
-                    });
-                    markDirty();
-                  },
-                ),
-            ],
+        return FieldShell(
+          label: label,
+          child: InputDecorator(
+            decoration: const InputDecoration(),
+            child: Wrap(
+              spacing: Gap.sm,
+              runSpacing: Gap.xs,
+              children: [
+                for (final o in a.options)
+                  FilterChip(
+                    label: Text(o.value),
+                    selected: _options[id]!.contains(o.id),
+                    onSelected: (on) {
+                      setState(() {
+                        if (!many) _options[id]!.clear();
+                        on
+                            ? _options[id]!.add(o.id!)
+                            : _options[id]!.remove(o.id);
+                      });
+                      markDirty();
+                    },
+                  ),
+              ],
+            ),
           ),
         );
     }

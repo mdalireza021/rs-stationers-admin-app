@@ -19,6 +19,7 @@ import 'package:rs_sta_admin_app/features/catalog_variants/data/datasources/vari
 import 'package:rs_sta_admin_app/features/catalog_variants/domain/entities/variant.dart';
 import 'package:rs_sta_admin_app/features/orders/data/models/order_detail_model.dart';
 import 'package:rs_sta_admin_app/features/orders/domain/entities/order_detail.dart';
+import 'package:rs_sta_admin_app/core/ui/forms/forms.dart';
 
 typedef _Reply = ({int status, Map<String, Object?> body});
 
@@ -127,37 +128,20 @@ void main() {
     expect(json, {'regularPrice': '1250.50', 'costPrice': '700'});
   });
 
-  test('an edited order names variants by id and old lines by choices', () {
+  test('an edited order names each line by variant id', () {
     final json = orderItemsEditToJson(
       OrderItemsEdit(
         updatedAt: DateTime.utc(2026, 12, 4, 12),
         lines: const [
           OrderLineInput(variantId: 12, quantity: 2),
-          OrderLineInput(
-            productId: 7,
-            attributes: [
-              (attributeId: 1, valueIds: [3]),
-            ],
-            quantity: 1,
-            unitPrice: 20,
-          ),
+          OrderLineInput(variantId: 7, quantity: 1, unitPrice: 20),
         ],
       ),
     );
     expect(json['updatedAt'], '2026-12-04T12:00:00.000Z');
     expect(json['items'], [
       {'variantId': 12, 'quantity': 2},
-      {
-        'productId': 7,
-        'attributes': [
-          {
-            'attributeId': 1,
-            'valueIds': [3],
-          },
-        ],
-        'quantity': 1,
-        'unitPrice': 20.0,
-      },
+      {'variantId': 7, 'quantity': 1, 'unitPrice': 20.0},
     ]);
     expect(json.containsKey('orderShipping'), isFalse);
   });
@@ -171,7 +155,7 @@ void main() {
       return _ok([]);
     });
     await _pump(t, adapter, const StockAdjustScreen(variantId: 12));
-    await t.enterText(find.widgetWithText(TextFormField, 'Quantity *'), '25');
+    await t.enterText(find.widgetWithText(AppTextField, 'Quantity *'), '25');
     await t.tap(find.text('Save'));
     await t.pumpAndSettle();
     await t.tap(find.text('Save'));

@@ -9,6 +9,8 @@ import '../../../../core/ui/widgets.dart';
 import '../../../pictures/presentation/widgets/picture_field.dart';
 import '../../domain/entities/catalog_group.dart';
 import '../providers/catalog_groups_providers.dart';
+import '../../../languages/domain/entities/language.dart';
+import '../../../languages/presentation/widgets/translate_action.dart';
 
 /// Creates a brand or category ([id] null) or edits one.
 class CatalogGroupFormScreen extends ConsumerWidget {
@@ -223,13 +225,26 @@ class _GroupFormState extends ConsumerState<_GroupForm>
       onSave: _save,
       onLeave: leave,
       menu: [
-        if (_editing)
+        if (_editing) ...[
+          FormMenuAction(
+            'Translate',
+            () => openTranslation(
+              context,
+              ref,
+              kind == GroupKind.brand
+                  ? TranslatableEntity.brand
+                  : TranslatableEntity.category,
+              widget.existing!.id!,
+            ),
+            icon: Icons.translate,
+          ),
           FormMenuAction(
             'Delete',
             _delete,
             icon: Icons.delete_outline_rounded,
             destructive: true,
           ),
+        ],
       ],
       children: [
         FormSection(
@@ -254,24 +269,15 @@ class _GroupFormState extends ConsumerState<_GroupForm>
             ),
             if (_isCategory)
               FormFull(
-                DropdownButtonFormField<int?>(
+                AppSelectField<int?>(
                   key: ValueKey('parent-${parents.length}'),
-                  initialValue: parents.any((c) => c.id == _parent)
-                      ? _parent
-                      : null,
-                  isExpanded: true,
-                  forceErrorText: fieldError('parentId'),
-                  decoration: InputDecoration(
-                    labelText: 'Parent category',
-                    helperText: all == null ? 'Loading…' : null,
-                  ),
-                  items: [
-                    const DropdownMenuItem(
-                      value: null,
-                      child: Text('None (top level)'),
-                    ),
-                    for (final c in parents)
-                      DropdownMenuItem(value: c.id, child: Text(c.name)),
+                  value: parents.any((c) => c.id == _parent) ? _parent : null,
+                  label: 'Parent category',
+                  serverError: fieldError('parentId'),
+                  hint: all == null ? 'Loading…' : 'None (top level)',
+                  options: [
+                    const SelectOption(null, 'None (top level)'),
+                    for (final c in parents) SelectOption(c.id, c.name),
                   ],
                   onChanged: (v) => _set(() => _parent = v),
                 ),

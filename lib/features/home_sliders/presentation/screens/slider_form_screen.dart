@@ -8,10 +8,11 @@ import '../../../../core/result.dart';
 import '../../../../core/ui/forms/forms.dart';
 import '../../../../core/ui/tokens.dart';
 import '../../../../core/ui/widgets.dart';
-import '../../../categories/presentation/providers/categories_providers.dart';
-import '../../../manufacturers/presentation/providers/manufacturers_providers.dart';
+import '../../../catalog_groups/domain/entities/catalog_group.dart';
+import '../../../catalog_groups/presentation/providers/catalog_groups_providers.dart';
+import '../../../catalog_products/domain/entities/catalog_product.dart';
+import '../../../catalog_products/presentation/providers/catalog_products_providers.dart';
 import '../../../pictures/presentation/widgets/picture_field.dart';
-import '../../../products/presentation/providers/products_providers.dart';
 import '../../../topics/presentation/providers/topics_providers.dart';
 import '../../domain/entities/slider_detail.dart';
 import '../../domain/usecases/slider_use_cases.dart';
@@ -111,8 +112,11 @@ class _SliderFormState extends ConsumerState<_SliderForm>
     final hit = options.where((o) => o.id == id).firstOrNull;
     String? name = hit?.name;
     if (name == null && type == SliderLinkType.product) {
-      final r = await ref.read(getProductUseCaseProvider)(id);
-      if (r case Ok(:final value)) name = value.input.name;
+      try {
+        name = (await ref.read(catalogProductProvider(id).future)).name;
+      } catch (_) {
+        // The name is only a hint; the id is what is saved.
+      }
     }
     if (mounted && _entityId == id && _type == type) {
       setState(() => _entityName = name ?? '${type.label} #$id');
@@ -125,30 +129,37 @@ class _SliderFormState extends ConsumerState<_SliderForm>
         query.isEmpty || name.toLowerCase().contains(query);
     switch (type) {
       case SliderLinkType.category:
-        final all = await ref.read(categoriesListProvider.future);
+        final all = await ref.read(
+          allCatalogGroupsProvider(GroupKind.category).future,
+        );
         return [
           for (final c in all)
-            if (match(c.name)) EntityOption(c.categoryId, c.name),
+            if (c.id != null && match(c.name)) EntityOption(c.id!, c.name),
         ];
       case SliderLinkType.manufacturer:
-        final all = await ref.read(manufacturersListProvider.future);
+        final all = await ref.read(
+          allCatalogGroupsProvider(GroupKind.brand).future,
+        );
         return [
           for (final m in all)
-            if (match(m.name)) EntityOption(m.manufacturerId, m.name),
+            if (m.id != null && match(m.name)) EntityOption(m.id!, m.name),
         ];
       case SliderLinkType.product:
-        final page = (await ref.read(getProductsUseCaseProvider)(
-          ListParams(pageSize: 30, query: q.isEmpty ? null : q),
-        )).getOrThrow();
+        final page =
+            (await ref
+                    .read(catalogProductsRepositoryProvider)
+                    .list(
+                      ListParams(pageSize: 30, query: q.isEmpty ? null : q),
+                    ))
+                .getOrThrow();
         return [
           for (final p in page.items)
             EntityOption(
-              p.productId,
+              p.id,
               p.name,
-              subtitle: [
-                if (p.sku != null) p.sku!,
-                if (!p.published) 'hidden',
-              ].join(' · '),
+              subtitle: p.status == ProductStatus.active
+                  ? null
+                  : '${p.status.label} (hidden)',
             ),
         ];
       case SliderLinkType.topic:
@@ -367,32 +378,42 @@ class _SliderFormState extends ConsumerState<_SliderForm>
                 validator: (_) => _entityId == null
                     ? 'Choose a ${_type.label.toLowerCase()}'
                     : null,
-                builder: (field) => InputDecorator(
-                  decoration: InputDecoration(
-                    labelText: '${_type.label} *',
-                    helperText:
-                        'A hidden ${_type.label.toLowerCase()} hides this slide too',
-                    errorText: field.errorText ?? fieldError('entityId'),
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          _entityId == null
-                              ? 'None chosen'
-                              : '${_entityName ?? 'Loading…'} · id $_entityId',
+                builder: (field) => FieldShell(
+                  label: _type.label,
+                  required: true,
+                  child: InputDecorator(
+                    decoration: InputDecoration(
+                      helperText:
+                          'A hidden ${_type.label.toLowerCase()} hides this slide too',
+                      error: (field.errorText ?? fieldError('entityId')) == null
+                          ? null
+                          : FieldMessage(
+                              (field.errorText ?? fieldError('entityId'))!,
+                              error: true,
+                            ),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            _entityId == null
+                                ? 'None chosen'
+                                : '${_entityName ?? 'Loading…'} · id $_entityId',
+                          ),
                         ),
-                      ),
-                      TextButton(
-                        onPressed: saving
-                            ? null
-                            : () async {
-                                await _chooseEntity();
-                                field.didChange(_entityId);
-                              },
-                        child: Text(_entityId == null ? 'Choose…' : 'Change…'),
-                      ),
-                    ],
+                        TextButton(
+                          onPressed: saving
+                              ? null
+                              : () async {
+                                  await _chooseEntity();
+                                  field.didChange(_entityId);
+                                },
+                          child: Text(
+                            _entityId == null ? 'Choose…' : 'Change…',
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),

@@ -230,14 +230,13 @@ class _VariantFormState extends ConsumerState<_VariantForm>
             onChanged: (_) => clearFieldError('barcode'),
           ),
           for (final a in widget.axes)
-            DropdownButtonFormField<int>(
-              initialValue: _chosen[a.attributeId],
-              isExpanded: true,
-              decoration: InputDecoration(labelText: '${a.name} *'),
-              validator: (v) => v == null ? 'Required' : null,
-              items: [
+            AppSelectField<int>(
+              label: a.name,
+              required: true,
+              value: _chosen[a.attributeId],
+              options: [
                 for (final o in widget.options[a.attributeId]!)
-                  DropdownMenuItem(value: o.id, child: Text(o.value)),
+                  SelectOption(o.id!, o.value),
               ],
               onChanged: (v) => _chosen[a.attributeId] = v,
             ),

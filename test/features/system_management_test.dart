@@ -713,7 +713,7 @@ void main() {
         findsOneWidget,
       );
       expect(
-        find.text('Type RESTORE br-dev-123456 to confirm.'),
+        find.text('Type RESTORE br-dev-123456 to confirm'),
         findsOneWidget,
       );
       final button = find.widgetWithText(FilledButton, 'Restore the database');

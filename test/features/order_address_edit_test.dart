@@ -27,6 +27,7 @@ import 'package:rs_sta_admin_app/features/orders/domain/entities/order_summary.d
 import 'package:rs_sta_admin_app/features/orders/domain/repositories/orders_repository.dart';
 import 'package:rs_sta_admin_app/features/orders/presentation/providers/orders_providers.dart';
 import 'package:rs_sta_admin_app/features/orders/presentation/screens/order_address_edit_screen.dart';
+import 'package:rs_sta_admin_app/core/ui/forms/forms.dart';
 
 const _address = <String, dynamic>{
   'addressType': 1,
@@ -236,7 +237,7 @@ void main() {
     expect(find.text('Billing address'), findsNothing);
     await _tap(t, find.text('Billing address is the same'));
     await t.enterText(
-      find.widgetWithText(TextFormField, 'Full name *').last,
+      find.widgetWithText(AppTextField, 'Full name *').last,
       'Jane Doe',
     );
     await _tap(t, find.text('Recalculate shipping'));
@@ -262,13 +263,13 @@ void main() {
     final orders = await _pump(t)
       ..result = const Err(ConflictFailure('The order changed.'));
     await t.enterText(
-      find.widgetWithText(TextFormField, 'Full name *'),
+      find.widgetWithText(AppTextField, 'Full name *'),
       'Jane Doe',
     );
     orders.updatedAt = '2026-12-08T08:00:00.000Z';
     await _tap(t, find.text('Save'));
     expect(find.textContaining('The order was reloaded'), findsOneWidget);
-    expect(find.widgetWithText(TextFormField, 'Jane Doe'), findsOneWidget);
+    expect(find.widgetWithText(AppTextField, 'Jane Doe'), findsOneWidget);
 
     orders.result = const Ok(null);
     await _tap(t, find.text('Save'));

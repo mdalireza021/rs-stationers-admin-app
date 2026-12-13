@@ -117,10 +117,13 @@ class StateView extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                width: 72,
-                height: 72,
-                decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
-                child: Icon(icon, size: 36, color: fg),
+                width: 64,
+                height: 64,
+                decoration: BoxDecoration(
+                  color: bg,
+                  borderRadius: BorderRadius.circular(Radii.lg),
+                ),
+                child: Icon(icon, size: 30, color: fg),
               ),
               const SizedBox(height: Gap.md),
               if (title != null) ...[
@@ -174,15 +177,26 @@ class StatusBadge extends StatelessWidget {
       BadgeTone.neutral => (s.surfaceContainerHighest, s.onSurfaceVariant),
     };
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      padding: const EdgeInsets.fromLTRB(8, 3, 10, 3),
       decoration: BoxDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(Radii.pill),
       ),
-      child: Text(
-        label,
-        style: Theme.of(context).textTheme.labelSmall
-            ?.copyWith(color: fg, fontWeight: FontWeight.w600),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 6,
+            height: 6,
+            decoration: BoxDecoration(color: fg, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: Theme.of(context).textTheme.labelSmall
+                ?.copyWith(color: fg, fontWeight: FontWeight.w600),
+          ),
+        ],
       ),
     );
   }

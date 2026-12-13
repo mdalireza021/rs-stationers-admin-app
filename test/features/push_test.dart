@@ -20,6 +20,7 @@ import 'package:rs_sta_admin_app/features/push/presentation/screens/push_send_ta
 import 'package:rs_sta_admin_app/features/push/presentation/screens/push_settings_screen.dart';
 import 'package:rs_sta_admin_app/features/push/presentation/screens/push_template_form_screen.dart';
 import 'package:rs_sta_admin_app/features/push/presentation/widgets/push_widgets.dart';
+import 'package:rs_sta_admin_app/core/ui/forms/forms.dart';
 
 PushNotification _push({
   String status = 'sent',
@@ -454,9 +455,9 @@ void main() {
 
   group('send', () {
     Future<void> fill(WidgetTester t) async {
-      await t.enterText(find.widgetWithText(TextFormField, 'Title *'), 'Sale');
+      await t.enterText(find.widgetWithText(AppTextField, 'Title *'), 'Sale');
       await t.enterText(
-        find.widgetWithText(TextFormField, 'Message *'),
+        find.widgetWithText(AppTextField, 'Message *'),
         'Up to 30% off',
       );
       await t.pumpAndSettle();

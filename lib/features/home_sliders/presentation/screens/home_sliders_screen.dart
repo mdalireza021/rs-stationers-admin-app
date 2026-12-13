@@ -7,8 +7,8 @@ import '../../../../core/result.dart';
 import '../../../../core/ui/theme.dart';
 import '../../../../core/ui/tokens.dart';
 import '../../../../core/ui/widgets.dart';
-import '../../../categories/presentation/providers/categories_providers.dart';
-import '../../../manufacturers/presentation/providers/manufacturers_providers.dart';
+import '../../../catalog_groups/domain/entities/catalog_group.dart';
+import '../../../catalog_groups/presentation/providers/catalog_groups_providers.dart';
 import '../../domain/entities/slider_detail.dart';
 import '../../domain/entities/slider_summary.dart';
 import '../providers/home_sliders_providers.dart';
@@ -260,16 +260,16 @@ class _SlideRow extends ConsumerWidget {
         return slide.url ?? '-';
       case SliderLinkType.category:
         final hit = ref
-            .watch(categoriesListProvider)
+            .watch(allCatalogGroupsProvider(GroupKind.category))
             .valueOrNull
-            ?.where((c) => c.categoryId == id)
+            ?.where((c) => c.id == id)
             .firstOrNull;
         return hit?.name ?? 'Category #$id';
       case SliderLinkType.manufacturer:
         final hit = ref
-            .watch(manufacturersListProvider)
+            .watch(allCatalogGroupsProvider(GroupKind.brand))
             .valueOrNull
-            ?.where((m) => m.manufacturerId == id)
+            ?.where((m) => m.id == id)
             .firstOrNull;
         return hit?.name ?? 'Brand #$id';
       case SliderLinkType.product || SliderLinkType.topic:

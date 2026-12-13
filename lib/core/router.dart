@@ -27,6 +27,10 @@ import '../features/system_management/presentation/providers/system_providers.da
     show JobSource;
 import '../features/system_management/presentation/screens/system_job_screen.dart';
 import '../features/system_management/presentation/screens/system_restore_screen.dart';
+import '../features/languages/domain/entities/language.dart';
+import '../features/languages/presentation/screens/entity_translation_screen.dart';
+import '../features/languages/presentation/screens/language_form_screen.dart';
+import '../features/languages/presentation/screens/language_translations_screen.dart';
 import '../features/widget_zones/presentation/screens/widget_zone_details_screen.dart';
 import '../features/widget_zones/presentation/screens/widget_zone_form_screen.dart';
 import '../features/widget_zones/presentation/screens/zone_product_picker_screen.dart';
@@ -106,6 +110,23 @@ final _catalogRoutes = <(String, Widget Function(GoRouterState))>[
       source: JobSource.values.firstWhere(
         (e) => e.name == s.uri.queryParameters['source'],
         orElse: () => JobSource.job,
+      ),
+    ),
+  ),
+  ('/languages/new', (_) => const LanguageFormScreen()),
+  ('/languages/:id/edit', (s) => LanguageFormScreen(id: _intParam(s, 'id'))),
+  (
+    '/languages/:id/translations',
+    (s) => LanguageTranslationsScreen(languageId: _intParam(s, 'id')),
+  ),
+  (
+    '/languages/:id/translate/:type/:entityId',
+    (s) => EntityTranslationScreen(
+      keyOf: TranslationKey(
+        TranslatableEntity.fromWire(s.pathParameters['type']) ??
+            TranslatableEntity.product,
+        _intParam(s, 'entityId'),
+        _intParam(s, 'id'),
       ),
     ),
   ),

@@ -16,7 +16,6 @@ class ExportsRemoteDataSource {
 
   static String pathFor(ExportTarget t) => switch (t) {
     ExportTarget.orders => Endpoints.ordersExport,
-    ExportTarget.products => Endpoints.productsExport,
     ExportTarget.customers => Endpoints.customersExport,
   };
 

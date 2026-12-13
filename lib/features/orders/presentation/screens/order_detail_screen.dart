@@ -128,7 +128,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
     }
   }
 
-  Future<void> _addNote() => showDialog<void>(
+  Future<void> _addNote() => showAppDialog<void>(
     context: context,
     builder: (_) => _NoteDialog(orderId: widget.orderId),
   );
@@ -268,13 +268,10 @@ class _Body extends StatelessWidget {
           for (final i in o.items)
             ListTile(
               contentPadding: EdgeInsets.zero,
-              title: Text(i.productName),
+              title: Text(i.variantTitle),
               subtitle: Text(
                 [
-                  if (i.attributeInfo.isNotEmpty)
-                    i.attributeInfo
-                  else
-                    ?i.variantTitle,
+                  if (i.selectedAttributes.isNotEmpty) i.selectedAttributes,
                   if (i.sku != null) 'SKU ${i.sku}',
                   '${i.quantity} × ${formatTaka(i.unitPrice, exact: true)}',
                 ].join(' · '),
@@ -505,9 +502,8 @@ class _NoteDialogState extends ConsumerState<_NoteDialog>
   Widget build(BuildContext context) => UnsavedChangesGuard(
     dirty: dirty,
     onLeave: () => Navigator.pop(context),
-    child: AlertDialog(
-      title: const Text('Add note'),
-      scrollable: true,
+    child: AppDialog(
+      title: 'Add note',
       content: SizedBox(
         width: 420,
         child: Form(

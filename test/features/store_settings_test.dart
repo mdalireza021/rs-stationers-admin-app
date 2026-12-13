@@ -8,6 +8,7 @@ import 'package:rs_sta_admin_app/features/settings/domain/entities/store_setting
 import 'package:rs_sta_admin_app/features/settings/domain/repositories/settings_repository.dart';
 import 'package:rs_sta_admin_app/features/settings/presentation/providers/settings_providers.dart';
 import 'package:rs_sta_admin_app/features/settings/presentation/screens/settings_screen.dart';
+import 'package:rs_sta_admin_app/core/ui/forms/forms.dart';
 
 // The GET response of the API doc.
 const _json = <String, dynamic>{
@@ -47,7 +48,7 @@ Future<void> _pump(WidgetTester t, _Repo repo) async {
   await t.pumpAndSettle();
 }
 
-Finder _field(String label) => find.widgetWithText(TextFormField, label);
+Finder _field(String label) => find.widgetWithText(AppTextField, label);
 
 Future<void> _tap(WidgetTester t, Finder f) async {
   await t.ensureVisible(f);

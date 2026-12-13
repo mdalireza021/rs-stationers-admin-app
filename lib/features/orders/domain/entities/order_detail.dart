@@ -51,48 +51,41 @@ class OrderAddress {
 
 class OrderLine {
   const OrderLine({
-    required this.productId,
-    required this.productName,
+    required this.variantId,
+    this.catalogProductId,
+    required this.variantTitle,
     required this.sku,
-    required this.attributeInfo,
+    this.selectedAttributes = '',
     required this.quantity,
     required this.unitPrice,
+    this.regularPrice,
     required this.subTotal,
     required this.discount,
-    this.variantId,
-    this.variantTitle,
-    this.attributes = const [],
   });
 
-  /// 0 for a variant of the new catalog.
-  final int productId;
-  final int? variantId;
-  final String? variantTitle;
-
-  /// An old-catalog line's choices; sent back to keep the line when editing.
-  final List<({int attributeId, List<int> valueIds})> attributes;
-  final String productName;
+  final int variantId;
+  final int? catalogProductId;
+  final String variantTitle;
   final String? sku;
-  final String attributeInfo;
+
+  /// The variant's chosen options as text, for example `Size: L`.
+  final String selectedAttributes;
   final int quantity;
   final double unitPrice;
+  final double? regularPrice;
   final double subTotal;
   final double discount;
 }
 
-/// One line of an item edit: [variantId] for a new-catalog variant, else
-/// [productId] with the line's [attributes].
+/// One line of an item edit: the [variantId] and its quantity.
 class OrderLineInput {
   const OrderLineInput({
-    this.productId,
-    this.variantId,
-    this.attributes = const [],
+    required this.variantId,
     required this.quantity,
     this.unitPrice,
   });
 
-  final int? productId, variantId;
-  final List<({int attributeId, List<int> valueIds})> attributes;
+  final int variantId;
   final int quantity;
 
   /// Null keeps the price of a kept line and prices a new one now.

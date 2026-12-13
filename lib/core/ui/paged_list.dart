@@ -7,6 +7,7 @@ import '../api/paged.dart';
 import '../config.dart';
 import '../error/failures.dart';
 import 'data_table.dart';
+import 'forms/search_field.dart';
 import 'tokens.dart';
 import 'widgets.dart';
 
@@ -422,7 +423,6 @@ class _PagedListScreenState<T> extends ConsumerState<PagedListScreen<T>> {
   Widget build(BuildContext context) {
     final async = ref.watch(widget.provider);
     final controller = ref.read(widget.provider.notifier);
-    final scheme = Theme.of(context).colorScheme;
     final table = widget.columns != null && Breakpoints.isWide(context);
     // Sit above the screen's own action button, if it has one.
     final hasFab = Scaffold.maybeOf(context)?.hasFloatingActionButton ?? false;
@@ -431,33 +431,20 @@ class _PagedListScreenState<T> extends ConsumerState<PagedListScreen<T>> {
     final header = <Widget>[
       if (widget.searchHint != null || widget.actions.isNotEmpty)
         Padding(
-          padding: const EdgeInsets.fromLTRB(Gap.md, Gap.md, Gap.md, Gap.sm),
+          padding: const EdgeInsets.fromLTRB(
+            Gap.md,
+            Gap.sm + 4,
+            Gap.md,
+            Gap.sm,
+          ),
           child: Row(
             children: [
               if (widget.searchHint != null)
                 Expanded(
-                  child: SearchBar(
+                  child: AppSearchField(
                     controller: _search,
-                    hintText: widget.searchHint,
-                    leading: const Icon(Icons.search),
-                    elevation: const WidgetStatePropertyAll(0),
-                    constraints: const BoxConstraints(minHeight: 48),
-                    backgroundColor: WidgetStatePropertyAll(
-                      scheme.surfaceContainerHigh,
-                    ),
+                    hint: widget.searchHint!,
                     onChanged: _onSearchChanged,
-                    trailing: [
-                      if (_search.text.isNotEmpty)
-                        IconButton(
-                          tooltip: 'Clear',
-                          icon: const Icon(Icons.close),
-                          onPressed: () {
-                            _search.clear();
-                            controller.search('');
-                            setState(() {});
-                          },
-                        ),
-                    ],
                   ),
                 )
               else
@@ -944,51 +931,65 @@ class ListCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    final s = t.colorScheme;
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: Gap.md,
-            vertical: Gap.sm + 2,
-          ),
-          child: Row(
-            children: [
-              if (leading != null) ...[leading!, const SizedBox(width: Gap.md)],
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.titleSmall,
-                    ),
-                    if (subtitle != null)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 2),
-                        child: Text(
-                          subtitle!,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.bodySmall
-                              ?.copyWith(
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .onSurfaceVariant,
-                              ),
-                        ),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 64),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              Gap.md,
+              Gap.sm + 4,
+              Gap.sm + 4,
+              Gap.sm + 4,
+            ),
+            child: Row(
+              children: [
+                if (leading != null) ...[
+                  leading!,
+                  const SizedBox(width: Gap.sm + 4),
+                ],
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: t.textTheme.titleSmall?.copyWith(fontSize: 15),
                       ),
-                  ],
+                      if (subtitle != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: Gap.xxs + 1),
+                          child: Text(
+                            subtitle!,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: t.textTheme.bodySmall?.copyWith(
+                              color: s.onSurfaceVariant,
+                              height: 1.4,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
-              ),
-              if (trailing != null) ...[
-                const SizedBox(width: Gap.sm),
-                trailing!,
+                if (trailing != null) ...[
+                  const SizedBox(width: Gap.sm),
+                  trailing!,
+                ],
+                if (onTap != null && trailing == null)
+                  Icon(
+                    Icons.chevron_right_rounded,
+                    color: s.onSurfaceVariant.withValues(alpha: 0.6),
+                  ),
               ],
-            ],
+            ),
           ),
         ),
       ),
@@ -1100,7 +1101,7 @@ class _FilterMenu extends StatelessWidget {
       ],
       builder: (context, menu, _) => OutlinedButton.icon(
         onPressed: () => menu.isOpen ? menu.close() : menu.open(),
-        icon: const Icon(Icons.arrow_drop_down_rounded),
+        icon: const Icon(Icons.expand_more_rounded, size: IconSizes.md),
         iconAlignment: IconAlignment.end,
         label: Text('${spec.label}: $current'),
         style: selected == null

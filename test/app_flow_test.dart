@@ -15,6 +15,7 @@ import 'package:rs_sta_admin_app/features/reports/domain/repositories/reports_re
 import 'package:rs_sta_admin_app/features/reports/presentation/providers/reports_providers.dart';
 import 'package:rs_sta_admin_app/main.dart';
 import 'package:rs_sta_admin_app/shell/areas.dart';
+import 'package:rs_sta_admin_app/core/ui/forms/forms.dart';
 
 class _FakeAuth implements AuthRepository {
   _FakeAuth({this.admin = true});
@@ -80,10 +81,10 @@ Widget _app(_FakeAuth auth) => ProviderScope(
 
 Future<void> _signIn(WidgetTester t, String password) async {
   await t.enterText(
-    find.widgetWithText(TextFormField, 'Email'),
+    find.widgetWithText(AppTextField, 'Email'),
     'admin@example.com',
   );
-  await t.enterText(find.widgetWithText(TextFormField, 'Password'), password);
+  await t.enterText(find.widgetWithText(AppTextField, 'Password'), password);
   await t.tap(find.text('Sign in'));
   await t.pumpAndSettle();
 }
@@ -127,7 +128,7 @@ void main() {
       expect(auth.saved, 'tok');
       expect(find.text("Today's orders"), findsOneWidget);
       expect(find.textContaining('RS-000001'), findsOneWidget);
-      expect(adminAreas, hasLength(27));
+      expect(adminAreas, hasLength(28));
       // The menu lists every area (some are below the fold of the side list).
       for (final a in adminAreas.take(8)) {
         expect(find.text(a.title), findsWidgets);
@@ -206,7 +207,7 @@ void main() {
       expect(find.text('Overview'), findsWidgets); // breadcrumb group
 
       await t.enterText(
-        find.widgetWithText(TextField, 'Find a section'),
+        find.widgetWithText(AppSearchField, 'Find a section'),
         'brand',
       );
       await t.pumpAndSettle();

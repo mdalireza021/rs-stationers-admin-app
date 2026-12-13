@@ -1,6 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../format.dart';
+import '../tokens.dart';
+import '../typography.dart';
+import 'field_shell.dart';
 
 /// A date and time picked in Dhaka time; the value is a UTC instant.
 ///
@@ -64,32 +67,42 @@ class DateTimeField extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context);
     final has = value != null;
-    return InkWell(
-      onTap: enabled ? () => _pick(context) : null,
-      borderRadius: BorderRadius.circular(8),
-      child: InputDecorator(
-        isEmpty: false,
-        decoration: InputDecoration(
-          labelText: label,
-          helperText: helper,
-          errorText: errorText,
-          enabled: enabled,
-          prefixIcon: const Icon(Icons.event_outlined),
-          suffixIcon: has && enabled
-              ? IconButton(
-                  tooltip: 'Clear $label',
-                  icon: const Icon(Icons.close_rounded),
-                  onPressed: () => onChanged(null),
-                )
-              : null,
-        ),
-        child: Text(
-          has ? formatDhakaDateTime(value) : emptyText,
-          style: has
-              ? t.textTheme.bodyLarge
-              : t.textTheme.bodyLarge?.copyWith(
-                  color: t.colorScheme.onSurfaceVariant,
-                ),
+    return FieldShell(
+      label: label,
+      enabled: enabled,
+      child: InkWell(
+        onTap: enabled ? () => _pick(context) : null,
+        borderRadius: BorderRadius.circular(Radii.sm),
+        child: InputDecorator(
+          isEmpty: false,
+          decoration: InputDecoration(
+            helperText: helper,
+            error: errorText == null
+                ? null
+                : FieldMessage(errorText!, error: true),
+            enabled: enabled,
+            prefixIcon: const Icon(
+              Icons.calendar_today_outlined,
+              size: IconSizes.md,
+            ),
+            suffixIcon: has && enabled
+                ? IconButton(
+                    tooltip: 'Clear $label',
+                    icon: const Icon(Icons.close_rounded, size: IconSizes.md),
+                    onPressed: () => onChanged(null),
+                  )
+                : null,
+          ),
+          child: Text(
+            has ? formatDhakaDateTime(value) : emptyText,
+            style: has
+                ? t.textTheme.bodyLarge?.tabular
+                : t.textTheme.bodyLarge?.copyWith(
+                    color: t.colorScheme.onSurfaceVariant.withValues(
+                      alpha: 0.65,
+                    ),
+                  ),
+          ),
         ),
       ),
     );

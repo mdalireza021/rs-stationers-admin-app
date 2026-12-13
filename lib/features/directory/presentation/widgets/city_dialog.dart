@@ -19,7 +19,7 @@ Future<CityDialogOutcome?> showCityDialog(
   required int districtId,
   required String districtName,
   City? city,
-}) => showDialog<CityDialogOutcome>(
+}) => showAppDialog<CityDialogOutcome>(
   context: context,
   builder: (_) => CityDialog(
     districtId: districtId,
@@ -138,8 +138,8 @@ class _CityDialogState extends ConsumerState<CityDialog> {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context);
-    return AlertDialog(
-      title: Text(_editing ? 'Edit city' : 'Add a city'),
+    return AppDialog(
+      title: _editing ? 'Edit city' : 'Add a city',
       content: SizedBox(
         width: 420,
         child: Form(

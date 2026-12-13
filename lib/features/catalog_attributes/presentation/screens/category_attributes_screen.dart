@@ -37,7 +37,7 @@ class CategoryAttributesScreen extends ConsumerWidget {
     CategoryAttribute? current,
     int order = 0,
   }) async {
-    final r = await showDialog<(bool, bool, int)>(
+    final r = await showAppDialog<(bool, bool, int)>(
       context: context,
       builder: (_) => _AssignDialog(name: name, current: current, order: order),
     );
@@ -184,8 +184,8 @@ class _AssignDialogState extends State<_AssignDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: Text(widget.name),
+  Widget build(BuildContext context) => AppDialog(
+    title: widget.name,
     content: SizedBox(
       width: 360,
       child: Column(

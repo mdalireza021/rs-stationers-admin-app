@@ -11,6 +11,7 @@ import '../../../../core/ui/widgets.dart';
 import '../../domain/entities/widget_zone.dart';
 import '../providers/widget_zones_providers.dart';
 import '../widgets/widget_zone_widgets.dart';
+import '../../../../core/ui/forms/forms.dart';
 
 /// One widget zone: its settings and its products. Drag the products to
 /// reorder them, then save the new order.
@@ -138,7 +139,7 @@ class _WidgetZoneDetailsScreenState
   }
 
   Future<void> _move(ZoneProduct p, int count) async {
-    final place = await showDialog<int>(
+    final place = await showAppDialog<int>(
       context: context,
       builder: (_) => _MoveDialog(current: p.position + 1, count: count),
     );
@@ -553,17 +554,18 @@ class _MoveDialogState extends State<_MoveDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Move to position'),
-    content: TextField(
+  Widget build(BuildContext context) => AppDialog(
+    title: 'Move to position',
+    subtitle: '1 is first, ${widget.count} is last.',
+    content: AppTextField(
       controller: _text,
+      label: 'Position',
       autofocus: true,
+      numeric: true,
       keyboardType: TextInputType.number,
-      decoration: InputDecoration(
-        labelText: 'Position (1 is first)',
-        errorText: _error,
-      ),
-      onSubmitted: (_) => _submit(),
+      textInputAction: TextInputAction.done,
+      serverError: _error,
+      onFieldSubmitted: (_) => _submit(),
     ),
     actions: [
       TextButton(

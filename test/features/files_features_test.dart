@@ -290,7 +290,7 @@ void main() {
           child: MaterialApp(
             home: Scaffold(
               body: ExportCsvButton(
-                target: ExportTarget.products,
+                target: ExportTarget.customers,
                 params: () => const ListParams(),
               ),
             ),
@@ -299,8 +299,8 @@ void main() {
       );
       await t.tap(find.text('Export CSV'));
       await t.pumpAndSettle();
-      expect(saver.exported, ['products.csv']);
-      expect(find.text('Exported products.csv'), findsOneWidget);
+      expect(saver.exported, ['customers.csv']);
+      expect(find.text('Exported customers.csv'), findsOneWidget);
     });
   });
 }

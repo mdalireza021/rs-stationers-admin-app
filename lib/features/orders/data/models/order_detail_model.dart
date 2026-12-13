@@ -42,27 +42,16 @@ OrderDetail orderDetailFromJson(Map<String, dynamic> j) => OrderDetail(
     for (final i
         in (j['items'] as List? ?? const []).cast<Map<String, dynamic>>())
       OrderLine(
-        productId: (i['productId'] as num).toInt(),
-        productName: i['productName'] as String,
+        variantId: (i['variantId'] as num).toInt(),
+        catalogProductId: (i['catalogProductId'] as num?)?.toInt(),
+        variantTitle: (i['variantTitle'] as String?) ?? '',
         sku: i['sku'] as String?,
-        attributeInfo: (i['attributeInfo'] as String?) ?? '',
+        selectedAttributes: _selected(i['selectedAttributes']),
         quantity: (i['quantity'] as num).toInt(),
         unitPrice: _d(i['unitPrice']),
+        regularPrice: i['regularPrice'] == null ? null : _d(i['regularPrice']),
         subTotal: _d(i['subTotal']),
         discount: _d(i['discount']),
-        variantId: (i['variantId'] as num?)?.toInt(),
-        variantTitle: i['variantTitle'] as String?,
-        attributes: [
-          for (final a
-              in (i['attributes'] as List? ?? const [])
-                  .cast<Map<String, dynamic>>())
-            (
-              attributeId: (a['attributeId'] as num).toInt(),
-              valueIds: [
-                for (final v in a['valueIds'] as List) (v as num).toInt(),
-              ],
-            ),
-        ],
       ),
   ],
   orderSubtotal: _d(j['orderSubtotal']),
@@ -100,20 +89,29 @@ OrderDetail orderDetailFromJson(Map<String, dynamic> j) => OrderDetail(
   editable: (j['editable'] as bool?) ?? false,
 );
 
+/// The line's chosen options as text. Accepts a list of strings, a list of
+/// `{name, value}` objects, or a `{name: value}` map.
+String _selected(Object? v) {
+  String one(Object? e) {
+    if (e is Map) {
+      final n = e['attributeName'] ?? e['name'] ?? e['attribute'];
+      final x = e['valueName'] ?? e['value'] ?? e['label'];
+      return [?n, ?x].join(': ');
+    }
+    return '$e';
+  }
+
+  if (v is List) return v.map(one).where((s) => s.isNotEmpty).join(', ');
+  if (v is Map) return v.entries.map((e) => '${e.key}: ${e.value}').join(', ');
+  return v == null ? '' : '$v';
+}
+
 Map<String, dynamic> orderItemsEditToJson(OrderItemsEdit e) => {
   'updatedAt': e.updatedAt.toUtc().toIso8601String(),
   'items': [
     for (final l in e.lines)
       {
-        if (l.variantId != null)
-          'variantId': l.variantId
-        else ...{
-          'productId': l.productId,
-          'attributes': [
-            for (final a in l.attributes)
-              {'attributeId': a.attributeId, 'valueIds': a.valueIds},
-          ],
-        },
+        'variantId': l.variantId,
         'quantity': l.quantity,
         'unitPrice': ?l.unitPrice,
       },

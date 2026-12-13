@@ -55,7 +55,7 @@ TextTheme buildTextTheme(TextTheme base, ColorScheme scheme) {
         ),
         titleMedium: s(base.titleMedium, size: 16, weight: FontWeight.w600),
         titleSmall: s(base.titleSmall, size: 14, weight: FontWeight.w600),
-        bodyLarge: s(base.bodyLarge, size: 15, weight: FontWeight.w400),
+        bodyLarge: s(base.bodyLarge, size: 16, weight: FontWeight.w400),
         bodyMedium: s(base.bodyMedium, size: 14, weight: FontWeight.w400),
         bodySmall: s(base.bodySmall, size: 12.5, weight: FontWeight.w400),
         labelLarge: s(

@@ -122,7 +122,7 @@ class _AttributeFormState extends ConsumerState<_AttributeForm>
   }
 
   Future<void> _editOption(AttributeOption? option, {int? index}) async {
-    final edited = await showDialog<AttributeOption>(
+    final edited = await showAppDialog<AttributeOption>(
       context: context,
       builder: (_) => _OptionDialog(option: option),
     );
@@ -211,36 +211,33 @@ class _AttributeFormState extends ConsumerState<_AttributeForm>
               serverError: fieldError('key'),
               onChanged: (_) => clearFieldError('key'),
             ),
-            DropdownButtonFormField<AttributeScope>(
-              initialValue: _scope,
-              isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Used for'),
-              items: [
-                for (final s in AttributeScope.values)
-                  DropdownMenuItem(value: s, child: Text(s.label)),
+            AppSelectField<AttributeScope>(
+              value: _scope,
+              label: 'Used for',
+              options: [
+                for (final s in AttributeScope.values) SelectOption(s, s.label),
               ],
               onChanged: _editing
                   ? null
                   : (v) => setState(() {
-                      _scope = v!;
+                      _scope = v;
                       // Variant options are always one choice.
                       if (v == AttributeScope.variantOption) {
                         _type = AttributeInputType.select;
                       }
                     }),
             ),
-            DropdownButtonFormField<AttributeInputType>(
+            AppSelectField<AttributeInputType>(
               key: ValueKey('type-${_scope.code}'),
-              initialValue: _type,
-              isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Type'),
-              items: [
+              value: _type,
+              label: 'Type',
+              options: [
                 for (final t in AttributeInputType.values)
-                  DropdownMenuItem(value: t, child: Text(t.label)),
+                  SelectOption(t, t.label),
               ],
               onChanged: _editing || variant
                   ? null
-                  : (v) => setState(() => _type = v!),
+                  : (v) => setState(() => _type = v),
             ),
             AppTextField(
               controller: _unit,
@@ -339,8 +336,8 @@ class _OptionDialogState extends State<_OptionDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: Text(widget.option == null ? 'New option' : 'Edit option'),
+  Widget build(BuildContext context) => AppDialog(
+    title: widget.option == null ? 'New option' : 'Edit option',
     content: Form(
       key: _form,
       child: SizedBox(

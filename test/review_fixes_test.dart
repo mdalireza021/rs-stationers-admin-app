@@ -26,6 +26,7 @@ import 'package:rs_sta_admin_app/features/catalog_groups/presentation/screens/ca
 import 'package:rs_sta_admin_app/features/pictures/domain/entities/uploaded_picture.dart';
 import 'package:rs_sta_admin_app/features/pictures/domain/repositories/pictures_repository.dart';
 import 'package:rs_sta_admin_app/features/pictures/presentation/providers/pictures_providers.dart';
+import 'package:rs_sta_admin_app/core/ui/forms/forms.dart';
 
 class _Brands implements CatalogGroupsRepository {
   Result<CatalogGroup>? saveResult;
@@ -108,7 +109,7 @@ Future<(_Brands, GoRouter, _SlowPictures)> _brandForm(WidgetTester t) async {
   return (brands, router, pictures);
 }
 
-Finder get _name => find.widgetWithText(TextFormField, 'Name *');
+Finder get _name => find.widgetWithText(AppTextField, 'Name *');
 
 class _Flaky extends PagedController<String> {
   static bool fail = false;
@@ -181,7 +182,7 @@ void main() {
     expect(find.text('DisplayOrder is too small'), findsOneWidget);
 
     brands.saveResult = null;
-    await t.enterText(find.widgetWithText(TextFormField, 'Display order'), '5');
+    await t.enterText(find.widgetWithText(AppTextField, 'Display order'), '5');
     await t.tap(find.text('Save'));
     await t.pumpAndSettle();
     expect(brands.saved, hasLength(2));

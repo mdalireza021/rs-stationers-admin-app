@@ -1,7 +1,6 @@
 /// The lists the admin API can export as CSV.
 enum ExportTarget {
   orders('orders'),
-  products('products'),
   customers('customers');
 
   const ExportTarget(this.fileStem);

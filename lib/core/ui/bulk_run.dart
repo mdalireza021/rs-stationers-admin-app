@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../result.dart';
+import 'dialogs.dart';
 import 'feedback.dart';
 import 'tokens.dart';
 
@@ -30,9 +31,12 @@ Future<int> runBulk<T>(
   } else {
     await showDialog<void>(
       context: context,
-      builder: (c) => AlertDialog(
-        icon: const Icon(Icons.error_outline_rounded),
-        title: Text('$ok of ${items.length} done'),
+      builder: (c) => AppDialog(
+        icon: Icons.error_outline_rounded,
+        destructive: true,
+        title: '$ok of ${items.length} done',
+        subtitle: '${failures.length} could not be completed.',
+        scrollable: false,
         content: SizedBox(
           width: 480,
           child: ListView(

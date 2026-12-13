@@ -61,10 +61,13 @@ Map<String, dynamic> _json({
   },
   'items': [
     {
-      'productId': 1001,
-      'productName': 'Classic Canvas Sneaker',
+      'variantId': 501,
+      'catalogProductId': 1001,
+      'variantTitle': 'Classic Canvas Sneaker',
       'sku': null,
-      'attributeInfo': 'Size: L',
+      'selectedAttributes': [
+        {'name': 'Size', 'value': 'L'},
+      ],
       'quantity': 2,
       'unitPrice': 1450,
       'subTotal': 2900,

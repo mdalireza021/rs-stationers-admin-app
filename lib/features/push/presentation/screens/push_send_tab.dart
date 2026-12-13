@@ -294,34 +294,44 @@ class _PushSendTabState extends ConsumerState<PushSendTab>
                       key: const ValueKey('push-customer'),
                       validator: (_) =>
                           _customerId == null ? 'Choose a customer' : null,
-                      builder: (field) => InputDecorator(
-                        decoration: InputDecoration(
-                          labelText: 'Customer *',
-                          helperText: 'All of their Android devices',
-                          errorText:
-                              field.errorText ?? fieldError('customerId'),
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                _customerId == null
-                                    ? 'None chosen'
-                                    : '${_customerName ?? 'Customer'} · id $_customerId',
+                      builder: (field) => FieldShell(
+                        label: 'Customer',
+                        required: true,
+                        child: InputDecorator(
+                          decoration: InputDecoration(
+                            helperText: 'All of their Android devices',
+                            error:
+                                (field.errorText ?? fieldError('customerId')) ==
+                                    null
+                                ? null
+                                : FieldMessage(
+                                    (field.errorText ??
+                                        fieldError('customerId'))!,
+                                    error: true,
+                                  ),
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  _customerId == null
+                                      ? 'None chosen'
+                                      : '${_customerName ?? 'Customer'} · id $_customerId',
+                                ),
                               ),
-                            ),
-                            TextButton(
-                              onPressed: saving
-                                  ? null
-                                  : () async {
-                                      await _chooseCustomer();
-                                      field.didChange(_customerId);
-                                    },
-                              child: Text(
-                                _customerId == null ? 'Choose…' : 'Change…',
+                              TextButton(
+                                onPressed: saving
+                                    ? null
+                                    : () async {
+                                        await _chooseCustomer();
+                                        field.didChange(_customerId);
+                                      },
+                                child: Text(
+                                  _customerId == null ? 'Choose…' : 'Change…',
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -349,28 +359,20 @@ class _PushSendTabState extends ConsumerState<PushSendTab>
                 title: 'Message',
                 columns: 1,
                 children: [
-                  DropdownButtonFormField<int?>(
+                  AppSelectField<int?>(
                     key: ValueKey(
                       'push-template-$_templateId-${templates.length}',
                     ),
-                    initialValue:
-                        templates.any((t) => t.templateId == _templateId)
+                    value: templates.any((t) => t.templateId == _templateId)
                         ? _templateId
                         : null,
-                    decoration: const InputDecoration(
-                      labelText: 'Start from a template',
-                      helperText: 'Fills in the fields below; you can still change them',
-                    ),
-                    items: [
-                      const DropdownMenuItem<int?>(
-                        value: null,
-                        child: Text('None: write it here'),
-                      ),
+                    label: 'Start from a template',
+                    helper:
+                        'Fills in the fields below; you can still change them',
+                    options: [
+                      const SelectOption<int?>(null, 'None: write it here'),
                       for (final t in templates)
-                        DropdownMenuItem<int?>(
-                          value: t.templateId,
-                          child: Text(t.input.name),
-                        ),
+                        SelectOption<int?>(t.templateId, t.input.name),
                     ],
                     onChanged: saving
                         ? null

@@ -19,7 +19,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _email = TextEditingController();
   final _password = TextEditingController();
   bool _busy = false;
-  bool _obscure = true;
   String? _error;
 
   @override
@@ -110,6 +109,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             prefixIcon: Icons.mail_outline,
                             enabled: !_busy,
                             keyboardType: TextInputType.emailAddress,
+                            autocorrect: false,
+                            hint: 'you@example.com',
                             autofillHints: const [
                               AutofillHints.username,
                               AutofillHints.email,
@@ -119,28 +120,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 ? 'Enter your email'
                                 : null,
                           ),
-                          const SizedBox(height: Gap.md),
+                          const SizedBox(height: FieldTokens.stack),
                           AppTextField(
                             controller: _password,
                             label: 'Password',
                             prefixIcon: Icons.lock_outline,
                             enabled: !_busy,
-                            obscureText: _obscure,
+                            obscureText: true,
+                            autocorrect: false,
                             autofillHints: const [AutofillHints.password],
                             textInputAction: TextInputAction.done,
                             onFieldSubmitted: (_) => _submit(),
-                            suffix: IconButton(
-                              tooltip: _obscure
-                                  ? 'Show password'
-                                  : 'Hide password',
-                              icon: Icon(
-                                _obscure
-                                    ? Icons.visibility_outlined
-                                    : Icons.visibility_off_outlined,
-                              ),
-                              onPressed: () =>
-                                  setState(() => _obscure = !_obscure),
-                            ),
                             validator: (v) => (v == null || v.isEmpty)
                                 ? 'Enter your password'
                                 : null,

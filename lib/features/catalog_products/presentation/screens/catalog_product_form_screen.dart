@@ -12,6 +12,8 @@ import '../../../catalog_groups/domain/entities/catalog_group.dart';
 import '../../../catalog_groups/presentation/providers/catalog_groups_providers.dart';
 import '../../domain/entities/catalog_product.dart';
 import '../providers/catalog_products_providers.dart';
+import '../../../languages/domain/entities/language.dart';
+import '../../../languages/presentation/widgets/translate_action.dart';
 import 'catalog_products_screen.dart';
 
 class CatalogProductFormScreen extends ConsumerWidget {
@@ -285,13 +287,24 @@ class _ProductFormState extends ConsumerState<_ProductForm>
       onSave: _save,
       onLeave: leave,
       menu: [
-        if (_editing)
+        if (_editing) ...[
+          FormMenuAction(
+            'Translate',
+            () => openTranslation(
+              context,
+              ref,
+              TranslatableEntity.product,
+              widget.existing!.id!,
+            ),
+            icon: Icons.translate,
+          ),
           FormMenuAction(
             'Delete',
             _delete,
             icon: Icons.delete_outline_rounded,
             destructive: true,
           ),
+        ],
       ],
       children: [
         if (status != null)
@@ -337,33 +350,26 @@ class _ProductFormState extends ConsumerState<_ProductForm>
               serverError: fieldError('name'),
               onChanged: (_) => clearFieldError('name'),
             ),
-            DropdownButtonFormField<ProductType>(
-              initialValue: _type,
-              isExpanded: true,
-              decoration: InputDecoration(
-                labelText: 'Type',
-                helperText: _editing ? 'Changes only without variants' : null,
-              ),
-              items: [
-                for (final t in ProductType.values)
-                  DropdownMenuItem(value: t, child: Text(t.label)),
+            AppSelectField<ProductType>(
+              label: 'Type',
+              value: _type,
+              helper: _editing ? 'Changes only without variants' : null,
+              options: [
+                for (final t in ProductType.values) SelectOption(t, t.label),
               ],
-              onChanged: (v) => _set(() => _type = v!),
+              onChanged: (v) => _set(() => _type = v),
             ),
-            DropdownButtonFormField<int?>(
+            AppSelectField<int?>(
               key: ValueKey('brand-${brands?.length}'),
-              initialValue: (brands?.any((b) => b.id == _brand) ?? false)
+              label: 'Brand',
+              value: (brands?.any((b) => b.id == _brand) ?? false)
                   ? _brand
                   : null,
-              isExpanded: true,
-              decoration: InputDecoration(
-                labelText: 'Brand',
-                helperText: brands == null ? 'Loading…' : null,
-              ),
-              items: [
-                const DropdownMenuItem(value: null, child: Text('None')),
+              hint: brands == null ? 'Loading…' : 'None',
+              options: [
+                const SelectOption(null, 'None'),
                 for (final b in brands ?? const <CatalogGroup>[])
-                  DropdownMenuItem(value: b.id, child: Text(b.name)),
+                  SelectOption(b.id, b.name),
               ],
               onChanged: brands == null ? null : (v) => _set(() => _brand = v),
             ),
@@ -376,41 +382,45 @@ class _ProductFormState extends ConsumerState<_ProductForm>
               onChanged: (_) => clearFieldError('slug'),
             ),
             FormFull(
-              InputDecorator(
-                decoration: InputDecoration(
-                  labelText: 'Categories',
-                  helperText:
-                      'The first is the primary one; tap to make primary',
-                  errorText: fieldError('categoryIds'),
-                ),
-                child: Wrap(
-                  spacing: Gap.sm,
-                  runSpacing: Gap.xs,
-                  children: [
-                    for (final id in _categories)
-                      InputChip(
-                        label: Text(names[id] ?? '#$id'),
-                        selected: id == _categories.first,
-                        onPressed: () => _set(
-                          () => _categories = [
-                            id,
-                            ..._categories.where((c) => c != id),
-                          ],
+              FieldShell(
+                label: 'Categories',
+                child: InputDecorator(
+                  decoration: InputDecoration(
+                    helperText:
+                        'The first is the primary one; tap to make primary',
+                    error: fieldError('categoryIds') == null
+                        ? null
+                        : FieldMessage(fieldError('categoryIds')!, error: true),
+                  ),
+                  child: Wrap(
+                    spacing: Gap.sm,
+                    runSpacing: Gap.xs,
+                    children: [
+                      for (final id in _categories)
+                        InputChip(
+                          label: Text(names[id] ?? '#$id'),
+                          selected: id == _categories.first,
+                          onPressed: () => _set(
+                            () => _categories = [
+                              id,
+                              ..._categories.where((c) => c != id),
+                            ],
+                          ),
+                          onDeleted: () => _set(
+                            () => _categories = [
+                              ..._categories.where((c) => c != id),
+                            ],
+                          ),
                         ),
-                        onDeleted: () => _set(
-                          () => _categories = [
-                            ..._categories.where((c) => c != id),
-                          ],
-                        ),
+                      ActionChip(
+                        avatar: const Icon(Icons.add),
+                        label: const Text('Add'),
+                        onPressed: categories == null
+                            ? null
+                            : () => _addCategory(categories),
                       ),
-                    ActionChip(
-                      avatar: const Icon(Icons.add),
-                      label: const Text('Add'),
-                      onPressed: categories == null
-                          ? null
-                          : () => _addCategory(categories),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),

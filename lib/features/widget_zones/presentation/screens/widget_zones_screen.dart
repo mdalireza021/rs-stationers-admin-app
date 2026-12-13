@@ -9,6 +9,7 @@ import '../../../../core/ui/widgets.dart';
 import '../../domain/entities/widget_zone.dart';
 import '../providers/widget_zones_providers.dart';
 import '../widgets/widget_zone_widgets.dart';
+import '../../../../core/ui/forms/forms.dart';
 
 /// The widget zones in display order. Drag to reorder (with no search or
 /// filter), then save the new order.
@@ -110,11 +111,8 @@ class _WidgetZonesScreenState extends ConsumerState<WidgetZonesScreen> {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(Gap.md, Gap.md, Gap.md, 0),
-          child: TextField(
-            decoration: const InputDecoration(
-              hintText: 'Search by name or system name',
-              prefixIcon: Icon(Icons.search),
-            ),
+          child: AppSearchField(
+            hint: 'Search by name or system name',
             onChanged: (v) => setState(() => _search = v),
           ),
         ),

@@ -123,15 +123,13 @@ class _StockAdjustScreenState extends ConsumerState<StockAdjustScreen>
           key: ValueKey(l.variantId),
           title: l.label,
           children: [
-            DropdownButtonFormField<AdjustmentType>(
-              initialValue: l.type,
-              isExpanded: true,
-              decoration: const InputDecoration(labelText: 'What happened'),
-              items: [
-                for (final t in AdjustmentType.values)
-                  DropdownMenuItem(value: t, child: Text(t.label)),
+            AppSelectField<AdjustmentType>(
+              value: l.type,
+              label: 'What happened',
+              options: [
+                for (final t in AdjustmentType.values) SelectOption(t, t.label),
               ],
-              onChanged: (v) => setState(() => l.type = v!),
+              onChanged: (v) => setState(() => l.type = v),
             ),
             AppTextField(
               controller: l.quantity,

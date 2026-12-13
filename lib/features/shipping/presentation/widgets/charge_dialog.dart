@@ -15,7 +15,7 @@ import 'charge_format.dart';
 Future<void> showChangeChargeDialog(
   BuildContext context, {
   required int methodId,
-}) => showDialog<void>(
+}) => showAppDialog<void>(
   context: context,
   builder: (_) => _ChangeChargeDialog(methodId),
 );
@@ -74,9 +74,8 @@ class _ChangeChargeDialogState extends ConsumerState<_ChangeChargeDialog>
     return UnsavedChangesGuard(
       dirty: dirty,
       onLeave: () => Navigator.pop(context),
-      child: AlertDialog(
-        title: const Text('Change charge'),
-        scrollable: true,
+      child: AppDialog(
+        title: 'Change charge',
         content: SizedBox(
           width: 420,
           child: Form(

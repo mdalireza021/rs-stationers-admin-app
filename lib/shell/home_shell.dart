@@ -7,6 +7,7 @@ import '../core/files/files_providers.dart';
 import '../core/notifications/notifications_providers.dart';
 import '../core/ui/feedback.dart';
 import '../core/ui/forms/form_submit.dart';
+import '../core/ui/forms/search_field.dart';
 import '../core/ui/forms/unsaved_changes.dart';
 import '../core/ui/theme_mode.dart';
 import '../core/ui/tokens.dart';
@@ -354,21 +355,10 @@ class _SideMenuState extends State<_SideMenu> {
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(Gap.sm + 4, 0, Gap.sm + 4, Gap.sm),
-          child: TextField(
+          child: AppSearchField(
             controller: _filter,
+            hint: 'Find a section',
             onChanged: (_) => setState(() {}),
-            decoration: InputDecoration(
-              hintText: 'Find a section',
-              prefixIcon: const Icon(Icons.search_rounded, size: IconSizes.md),
-              suffixIcon: _filter.text.isEmpty
-                  ? null
-                  : IconButton(
-                      tooltip: 'Clear',
-                      icon: const Icon(Icons.close_rounded, size: IconSizes.md),
-                      onPressed: () => setState(_filter.clear),
-                    ),
-              isDense: true,
-            ),
           ),
         ),
         Expanded(
@@ -395,15 +385,35 @@ class _SideMenuState extends State<_SideMenu> {
                         ),
                         if (q.isNotEmpty || !_folded.contains(g))
                           for (final a in shown.where((a) => a.group == g))
-                            ListTile(
-                              dense: true,
-                              visualDensity: VisualDensity.compact,
-                              selected: a.path == widget.selected.path,
-                              selectedTileColor: s.secondaryContainer,
-                              selectedColor: s.onSecondaryContainer,
-                              leading: Icon(a.icon, size: IconSizes.md),
-                              title: Text(a.title),
-                              onTap: () => widget.onSelect(a),
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 2),
+                              child: ListTile(
+                                minTileHeight: 44,
+                                minLeadingWidth: 20,
+                                horizontalTitleGap: Gap.sm + 4,
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: Gap.sm + 4,
+                                ),
+                                selected: a.path == widget.selected.path,
+                                selectedTileColor: s.primary.withValues(
+                                  alpha: 0.08,
+                                ),
+                                selectedColor: s.primary,
+                                leading: Icon(a.icon, size: IconSizes.md),
+                                title: Text(
+                                  a.title,
+                                  style: t.textTheme.bodyMedium?.copyWith(
+                                    fontSize: 14.5,
+                                    fontWeight: a.path == widget.selected.path
+                                        ? FontWeight.w600
+                                        : FontWeight.w500,
+                                    color: a.path == widget.selected.path
+                                        ? s.primary
+                                        : s.onSurface,
+                                  ),
+                                ),
+                                onTap: () => widget.onSelect(a),
+                              ),
                             ),
                       ],
                   ],

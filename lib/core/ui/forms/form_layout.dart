@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../error/failures.dart';
 import '../page_title.dart';
+import '../theme.dart';
 import '../tokens.dart';
 import '../widgets.dart';
 import 'form_submit.dart';
@@ -163,14 +164,6 @@ class AppFormScaffold extends StatelessWidget {
                 )
               : null,
           actions: [
-            if (wide) ...[
-              TextButton(
-                onPressed: saving ? null : () => onLeave(),
-                child: const Text('Cancel'),
-              ),
-              const SizedBox(width: Gap.sm),
-              save,
-            ],
             if (menu.isNotEmpty)
               PopupMenuButton<String>(
                 enabled: !saving,
@@ -213,8 +206,16 @@ class AppFormScaffold extends StatelessWidget {
             const SizedBox(width: Gap.sm),
           ],
         ),
-        // The save bar is part of the body, not a bottomNavigationBar, so the
-        // keyboard pushes it up instead of covering it.
+        // The save bar is the bottom bar, so toasts float above it instead of
+        // covering it. While typing the keyboard hides it, giving the field
+        // the room; Return moves on and closing the keyboard brings it back.
+        bottomNavigationBar: _SaveBar(
+          wide: wide,
+          dirty: dirty,
+          saving: saving,
+          onCancel: () => onLeave(),
+          save: save,
+        ),
         body: Column(
           children: [
             Expanded(
@@ -235,10 +236,10 @@ class AppFormScaffold extends StatelessWidget {
                         child: SingleChildScrollView(
                           keyboardDismissBehavior:
                               ScrollViewKeyboardDismissBehavior.onDrag,
-                          padding: const EdgeInsets.fromLTRB(
-                            Gap.md,
-                            Gap.md,
-                            Gap.md,
+                          padding: EdgeInsets.fromLTRB(
+                            wide ? Gap.lg : Gap.sm + 4,
+                            wide ? Gap.lg : Gap.sm + 4,
+                            wide ? Gap.lg : Gap.sm + 4,
                             Gap.xl,
                           ),
                           child: Column(
@@ -256,27 +257,6 @@ class AppFormScaffold extends StatelessWidget {
                 ),
               ),
             ),
-            if (!wide)
-              Container(
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.surface,
-                  border: Border(
-                    top: BorderSide(
-                      color: Theme.of(context).colorScheme.outlineVariant,
-                    ),
-                  ),
-                ),
-                child: SafeArea(
-                  top: false,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: Gap.md,
-                      vertical: Gap.sm,
-                    ),
-                    child: save,
-                  ),
-                ),
-              ),
           ],
         ),
       ),
@@ -501,7 +481,7 @@ class FormMenuAction {
 }
 
 /// A titled card of fields. On wide screens fields flow in two columns;
-/// wrap a field in [FormFull] to span both.
+/// wrap a field in [FormFull] to span both. Phones always get one column.
 class FormSection extends StatelessWidget {
   const FormSection({
     super.key,
@@ -509,44 +489,68 @@ class FormSection extends StatelessWidget {
     this.title,
     this.description,
     this.columns = 2,
+    this.trailing,
   });
   final String? title;
   final String? description;
   final List<Widget> children;
   final int columns;
 
+  /// An action on the header's right, for example "Add".
+  final Widget? trailing;
+
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context);
+    final compact = Breakpoints.isCompact(context);
+    final pad = compact ? Gap.md : Gap.lg - 4;
     return Padding(
-      padding: const EdgeInsets.only(bottom: Gap.md),
+      padding: const EdgeInsets.only(bottom: Gap.sm + 4),
       child: Card(
-        child: Padding(
-          padding: const EdgeInsets.all(Gap.md),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (title != null) ...[
-                Text(title!, style: t.textTheme.titleMedium),
-                if (description != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: Text(
-                      description!,
-                      style: t.textTheme.bodySmall?.copyWith(
-                        color: t.colorScheme.onSurfaceVariant,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (title != null) ...[
+              Padding(
+                padding: EdgeInsets.fromLTRB(pad, pad - 2, pad, Gap.sm + 6),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(title!, style: t.textTheme.titleMedium),
+                          if (description != null)
+                            Padding(
+                              padding: const EdgeInsets.only(top: Gap.xxs),
+                              child: Text(
+                                description!,
+                                style: t.textTheme.bodySmall?.copyWith(
+                                  color: t.colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
                     ),
-                  ),
-                const SizedBox(height: Gap.md),
-              ],
-              LayoutBuilder(
+                    ?trailing,
+                  ],
+                ),
+              ),
+              const Divider(),
+            ],
+            Padding(
+              padding: EdgeInsets.fromLTRB(pad, pad, pad, pad + 2),
+              child: LayoutBuilder(
                 builder: (context, c) {
-                  final cols = c.maxWidth >= 560 ? columns : 1;
+                  final cols = c.maxWidth >= Breakpoints.twoColumn
+                      ? columns
+                      : 1;
                   final cell = (c.maxWidth - Gap.md * (cols - 1)) / cols;
                   return Wrap(
                     spacing: Gap.md,
-                    runSpacing: Gap.sm + 4,
+                    runSpacing: FieldTokens.stack,
                     children: [
                       for (final w in children)
                         SizedBox(
@@ -557,8 +561,88 @@ class FormSection extends StatelessWidget {
                   );
                 },
               ),
-            ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The bar pinned under every form. Phones: a full-width Save (Cancel joins
+/// it once there are edits). Wide: Cancel and Save on the right.
+class _SaveBar extends StatelessWidget {
+  const _SaveBar({
+    required this.wide,
+    required this.dirty,
+    required this.saving,
+    required this.onCancel,
+    required this.save,
+  });
+  final bool wide, dirty, saving;
+  final VoidCallback onCancel;
+  final Widget save;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    final s = t.colorScheme;
+    final cancel = TextButton(
+      onPressed: saving ? null : onCancel,
+      child: const Text('Cancel'),
+    );
+    final status = AnimatedOpacity(
+      opacity: dirty ? 1 : 0,
+      duration: Motion.fast,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(
+              color: context.appColors.warning,
+              shape: BoxShape.circle,
+            ),
           ),
+          const SizedBox(width: Gap.sm),
+          Text(
+            'Unsaved changes',
+            style: t.textTheme.labelMedium?.copyWith(color: s.onSurfaceVariant),
+          ),
+        ],
+      ),
+    );
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: s.surfaceContainerLowest,
+        border: Border(top: BorderSide(color: s.outlineVariant)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            Gap.md,
+            Gap.sm + 2,
+            Gap.md,
+            Gap.sm + 2,
+          ),
+          child: wide
+              ? Row(
+                  children: [
+                    status,
+                    const Spacer(),
+                    cancel,
+                    const SizedBox(width: Gap.sm),
+                    save,
+                  ],
+                )
+              : Row(
+                  children: [
+                    if (dirty) ...[cancel, const SizedBox(width: Gap.sm)],
+                    Expanded(child: save),
+                  ],
+                ),
         ),
       ),
     );

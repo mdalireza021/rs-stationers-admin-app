@@ -10,6 +10,7 @@ import 'package:rs_sta_admin_app/features/addresses/domain/entities/address_sett
 import 'package:rs_sta_admin_app/features/addresses/domain/repositories/address_settings_repository.dart';
 import 'package:rs_sta_admin_app/features/addresses/presentation/providers/address_settings_providers.dart';
 import 'package:rs_sta_admin_app/features/addresses/presentation/screens/address_settings_screen.dart';
+import 'package:rs_sta_admin_app/core/ui/forms/forms.dart';
 
 // The GET response of the API doc.
 const _json = <String, dynamic>{
@@ -54,8 +55,8 @@ Future<void> _pump(WidgetTester t, _Repo repo) async {
   await t.pumpAndSettle();
 }
 
-SwitchListTile _switch(WidgetTester t, String label) => t.widget(
-  find.ancestor(of: find.text(label), matching: find.byType(SwitchListTile)),
+SwitchField _switch(WidgetTester t, String label) => t.widget(
+  find.ancestor(of: find.text(label), matching: find.byType(SwitchField)),
 );
 
 Future<void> _tap(WidgetTester t, Finder f) async {
@@ -165,7 +166,7 @@ void main() {
     await _pump(t, repo);
     await _tap(t, find.text('Require email'));
     await t.enterText(
-      find.widgetWithText(TextFormField, 'Addresses per customer *'),
+      find.widgetWithText(AppTextField, 'Addresses per customer *'),
       '20',
     );
     await _tap(t, find.text('Save'));
@@ -181,7 +182,7 @@ void main() {
     final repo = _Repo();
     await _pump(t, repo);
     await t.enterText(
-      find.widgetWithText(TextFormField, 'Addresses per customer *'),
+      find.widgetWithText(AppTextField, 'Addresses per customer *'),
       '0',
     );
     await _tap(t, find.text('Save'));

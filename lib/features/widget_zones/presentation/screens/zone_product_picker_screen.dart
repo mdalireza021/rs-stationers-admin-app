@@ -13,6 +13,7 @@ import '../../../catalog_products/domain/entities/catalog_product.dart';
 import '../../domain/entities/widget_zone.dart';
 import '../providers/widget_zones_providers.dart';
 import '../widgets/widget_zone_widgets.dart';
+import '../../../../core/ui/forms/forms.dart';
 
 /// One request adds at most this many products.
 const _addMax = 100;
@@ -187,13 +188,10 @@ class _ZoneProductPickerScreenState
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(Gap.md, Gap.md, Gap.md, 0),
-                child: TextField(
+                child: AppSearchField(
                   controller: _search,
                   onChanged: _onSearch,
-                  decoration: const InputDecoration(
-                    hintText: 'Search by name, SKU or barcode',
-                    prefixIcon: Icon(Icons.search),
-                  ),
+                  hint: 'Search by name, SKU or barcode',
                 ),
               ),
               Padding(

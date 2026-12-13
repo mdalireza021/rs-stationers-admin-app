@@ -2,13 +2,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/api/paged.dart';
-import '../../../../core/result.dart';
 import '../../../../core/ui/forms/forms.dart';
-import '../../../categories/presentation/providers/categories_providers.dart';
+import '../../../catalog_groups/domain/entities/catalog_group.dart';
+import '../../../catalog_groups/presentation/providers/catalog_groups_providers.dart';
+import '../../../catalog_products/presentation/providers/catalog_products_providers.dart';
 import '../../../customers/presentation/providers/customers_providers.dart';
-import '../../../manufacturers/presentation/providers/manufacturers_providers.dart';
 import '../../../orders/presentation/providers/orders_providers.dart';
-import '../../../products/presentation/providers/products_providers.dart';
 import '../../domain/entities/push.dart';
 import '../providers/push_providers.dart';
 
@@ -23,24 +22,27 @@ Future<List<EntityOption>> searchPushItems(
       query.isEmpty || name.toLowerCase().contains(query);
   switch (itemType) {
     case PushItemType.product:
-      final page = (await ref.read(getProductsUseCaseProvider)(
-        ListParams(pageSize: 30, query: q.isEmpty ? null : q),
-      )).getOrThrow();
-      return [
-        for (final p in page.items)
-          EntityOption(p.productId, p.name, subtitle: p.sku),
-      ];
+      final page =
+          (await ref
+                  .read(catalogProductsRepositoryProvider)
+                  .list(ListParams(pageSize: 30, query: q.isEmpty ? null : q)))
+              .getOrThrow();
+      return [for (final p in page.items) EntityOption(p.id, p.name)];
     case PushItemType.category:
-      final all = await ref.read(categoriesListProvider.future);
+      final all = await ref.read(
+        allCatalogGroupsProvider(GroupKind.category).future,
+      );
       return [
         for (final c in all)
-          if (match(c.name)) EntityOption(c.categoryId, c.name),
+          if (c.id != null && match(c.name)) EntityOption(c.id!, c.name),
       ];
     case PushItemType.manufacturer:
-      final all = await ref.read(manufacturersListProvider.future);
+      final all = await ref.read(
+        allCatalogGroupsProvider(GroupKind.brand).future,
+      );
       return [
         for (final m in all)
-          if (match(m.name)) EntityOption(m.manufacturerId, m.name),
+          if (m.id != null && match(m.name)) EntityOption(m.id!, m.name),
       ];
     case PushItemType.order:
       final page = (await ref.read(getOrdersUseCaseProvider)(
@@ -130,8 +132,7 @@ class _PushItemFieldsState extends ConsumerState<PushItemFields> {
     String? name;
     try {
       if (type == PushItemType.product) {
-        final r = await ref.read(getProductUseCaseProvider)(id);
-        if (r case Ok(:final value)) name = value.input.name;
+        name = (await ref.read(catalogProductProvider(id).future)).name;
       } else if (type != PushItemType.order) {
         final hit = (await searchPushItems(
           ref,
@@ -171,23 +172,19 @@ class _PushItemFieldsState extends ConsumerState<PushItemFields> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 12,
       children: [
-        DropdownButtonFormField<int>(
-          // initialValue is read once: a new key shows a value set from
-          // outside (a template picked on the Send form).
+        AppSelectField<int>(
           key: ValueKey('push-item-type-${widget.itemType}'),
-          initialValue: widget.itemType,
-          decoration: InputDecoration(
-            labelText: 'Opens',
-            helperText: 'What the phone shows when the notification is tapped',
-            errorText: widget.typeError,
-          ),
-          items: [
+          value: widget.itemType,
+          label: 'Opens',
+          helper: 'What the phone shows when the notification is tapped',
+          serverError: widget.typeError,
+          options: [
             for (final t in [...types, if (!known) type])
-              DropdownMenuItem(value: t.value, child: Text(t.label)),
+              SelectOption(t.value, t.label),
           ],
           onChanged: widget.enabled
               ? (v) {
-                  if (v == null || v == widget.itemType) return;
+                  if (v == widget.itemType) return;
                   _id.clear();
                   setState(() => _name = null);
                   widget.onChanged(v, null);

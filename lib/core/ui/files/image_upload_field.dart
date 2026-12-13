@@ -1,6 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../dialogs.dart';
+import '../forms/field_shell.dart';
+
 import '../../error/failures.dart';
 import '../../files/domain/picked_file.dart';
 import '../../files/domain/transfer_control.dart';
@@ -109,7 +112,7 @@ class _ImageUploadFieldState extends ConsumerState<ImageUploadField> {
   }
 
   Future<void> _pasteUrl() async {
-    final v = await showDialog<String>(
+    final v = await showAppDialog<String>(
       context: context,
       builder: (_) => _UrlDialog(initial: widget.url ?? ''),
     );
@@ -151,86 +154,90 @@ class _ImageUploadFieldState extends ConsumerState<ImageUploadField> {
       ),
     );
 
-    return InputDecorator(
-      decoration: InputDecoration(
-        labelText: widget.label,
-        errorText: error,
-        helperText:
-            '${widget.rule.label}, up to ${formatBytes(widget.rule.maxBytes)}',
-        contentPadding: const EdgeInsets.all(Gap.sm + 4),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          preview,
-          const SizedBox(width: Gap.md),
-          Expanded(
-            child: _busy
-                ? Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Uploading ${_fileName ?? ''}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: t.textTheme.bodyMedium,
-                      ),
-                      const SizedBox(height: Gap.sm),
-                      LinearProgressIndicator(
-                        value: _progress,
-                        borderRadius: BorderRadius.circular(Radii.pill),
-                      ),
-                      const SizedBox(height: Gap.xs),
-                      Row(
-                        children: [
-                          Text(
-                            _progress == null
-                                ? ''
-                                : '${(_progress! * 100).round()}%',
-                            style: t.textTheme.bodySmall,
-                          ),
-                          const Spacer(),
-                          TextButton(
-                            onPressed: _stop,
-                            child: const Text('Cancel'),
-                          ),
-                        ],
-                      ),
-                    ],
-                  )
-                : Wrap(
-                    spacing: Gap.sm,
-                    runSpacing: Gap.sm,
-                    children: [
-                      FilledButton.tonalIcon(
-                        onPressed: enabled ? _pick : null,
-                        icon: Icon(
-                          url == null || url.isEmpty
-                              ? Icons.upload_rounded
-                              : Icons.swap_horiz_rounded,
+    return FieldShell(
+      label: widget.label,
+      child: InputDecorator(
+        decoration: InputDecoration(
+          error: error == null ? null : FieldMessage(error, error: true),
+          helperText:
+              '${widget.rule.label}, up to ${formatBytes(widget.rule.maxBytes)}',
+          contentPadding: const EdgeInsets.all(Gap.sm + 4),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            preview,
+            const SizedBox(width: Gap.md),
+            Expanded(
+              child: _busy
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Uploading ${_fileName ?? ''}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: t.textTheme.bodyMedium,
                         ),
-                        label: Text(
-                          url == null || url.isEmpty ? 'Upload' : 'Replace',
+                        const SizedBox(height: Gap.sm),
+                        LinearProgressIndicator(
+                          value: _progress,
+                          borderRadius: BorderRadius.circular(Radii.pill),
                         ),
-                      ),
-                      TextButton.icon(
-                        onPressed: enabled ? _pasteUrl : null,
-                        icon: const Icon(Icons.link_rounded),
-                        label: const Text('Use URL'),
-                      ),
-                      if (url != null && url.isNotEmpty)
+                        const SizedBox(height: Gap.xs),
+                        Row(
+                          children: [
+                            Text(
+                              _progress == null
+                                  ? ''
+                                  : '${(_progress! * 100).round()}%',
+                              style: t.textTheme.bodySmall,
+                            ),
+                            const Spacer(),
+                            TextButton(
+                              onPressed: _stop,
+                              child: const Text('Cancel'),
+                            ),
+                          ],
+                        ),
+                      ],
+                    )
+                  : Wrap(
+                      spacing: Gap.sm,
+                      runSpacing: Gap.sm,
+                      children: [
+                        FilledButton.tonalIcon(
+                          onPressed: enabled ? _pick : null,
+                          icon: Icon(
+                            url == null || url.isEmpty
+                                ? Icons.upload_rounded
+                                : Icons.swap_horiz_rounded,
+                          ),
+                          label: Text(
+                            url == null || url.isEmpty ? 'Upload' : 'Replace',
+                          ),
+                        ),
                         TextButton.icon(
-                          onPressed: enabled
-                              ? () => widget.onChanged(null)
-                              : null,
-                          icon: const Icon(Icons.delete_outline_rounded),
-                          label: const Text('Remove'),
-                          style: TextButton.styleFrom(foregroundColor: s.error),
+                          onPressed: enabled ? _pasteUrl : null,
+                          icon: const Icon(Icons.link_rounded),
+                          label: const Text('Use URL'),
                         ),
-                    ],
-                  ),
-          ),
-        ],
+                        if (url != null && url.isNotEmpty)
+                          TextButton.icon(
+                            onPressed: enabled
+                                ? () => widget.onChanged(null)
+                                : null,
+                            icon: const Icon(Icons.delete_outline_rounded),
+                            label: const Text('Remove'),
+                            style: TextButton.styleFrom(
+                              foregroundColor: s.error,
+                            ),
+                          ),
+                      ],
+                    ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -270,14 +277,20 @@ class _UrlDialogState extends State<_UrlDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Picture URL'),
+  Widget build(BuildContext context) => AppDialog(
+    title: 'Picture URL',
+    subtitle: 'Link to a picture already on the web.',
     content: TextField(
       controller: _url,
       autofocus: true,
       autocorrect: false,
       keyboardType: TextInputType.url,
-      decoration: InputDecoration(hintText: 'https://…', errorText: _error),
+      textInputAction: TextInputAction.done,
+      decoration: InputDecoration(
+        hintText: 'https://…',
+        prefixIcon: const Icon(Icons.link_rounded, size: 20),
+        error: _error == null ? null : FieldMessage(_error!, error: true),
+      ),
       onSubmitted: (_) => _use(),
     ),
     actions: [
