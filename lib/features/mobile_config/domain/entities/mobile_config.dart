@@ -8,6 +8,7 @@ class AppLandingConfig {
     required this.showBestsellersOnHomepage,
     required this.showHomepageCategoryProducts,
     required this.showManufacturers,
+    required this.allowCustomersToUploadAvatars,
     required this.androidVersion,
     required this.androidForceUpdate,
     required this.playStoreUrl,
@@ -25,6 +26,10 @@ class AppLandingConfig {
   final bool showBestsellersOnHomepage;
   final bool showHomepageCategoryProducts;
   final bool showManufacturers;
+
+  /// Shows avatar upload and change in the storefront app. Customers can
+  /// remove their avatar either way.
+  final bool allowCustomersToUploadAvatars;
   final String androidVersion;
   final bool androidForceUpdate;
   final String playStoreUrl;

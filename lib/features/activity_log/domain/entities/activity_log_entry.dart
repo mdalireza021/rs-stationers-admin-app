@@ -36,19 +36,14 @@ class ActivityLogAdmin {
   const ActivityLogAdmin({
     required this.customerId,
     required this.email,
-    required this.firstName,
-    required this.lastName,
+    required this.fullName,
   });
 
   final int customerId;
   final String? email;
-  final String? firstName;
-  final String? lastName;
 
-  String? get fullName {
-    final name = [firstName, lastName].whereType<String>().join(' ').trim();
-    return name.isEmpty ? null : name;
-  }
+  /// Null when the account has no name.
+  final String? fullName;
 }
 
 /// One entry with its administrator. [admin] is null when that account has

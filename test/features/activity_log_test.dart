@@ -28,8 +28,7 @@ Map<String, dynamic> _json({Object? admin = 'default'}) => {
     'admin': {
       'customerId': 1,
       'email': 'owner@example.com',
-      'firstName': 'Rahim',
-      'lastName': 'Uddin',
+      'fullName': 'Rahim Uddin',
     }
   else
     'admin': admin,
@@ -116,12 +115,7 @@ void main() {
     final d = _detail(null);
     expect(d.admin, isNull);
     expect(d.params, {'orderId': '7'});
-    final n = _detail({
-      'customerId': 1,
-      'email': null,
-      'firstName': null,
-      'lastName': null,
-    });
+    final n = _detail({'customerId': 1, 'email': null, 'fullName': '  '});
     expect(n.admin!.fullName, isNull);
     expect(_detail('default').admin!.fullName, 'Rahim Uddin');
   });
@@ -142,14 +136,7 @@ void main() {
     await _open(
       t,
       _FakeRepo(
-        Ok(
-          _detail({
-            'customerId': 1,
-            'email': null,
-            'firstName': null,
-            'lastName': null,
-          }),
-        ),
+        Ok(_detail({'customerId': 1, 'email': null, 'fullName': null})),
       ),
     );
     expect(find.text('No name\nNo email\n#1'), findsOneWidget);

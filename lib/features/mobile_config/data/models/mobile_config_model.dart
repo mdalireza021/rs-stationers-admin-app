@@ -8,6 +8,8 @@ AppLandingConfig appLandingFromJson(Map<String, dynamic> j) => AppLandingConfig(
   showBestsellersOnHomepage: j['showBestsellersOnHomepage'] as bool,
   showHomepageCategoryProducts: j['showHomepageCategoryProducts'] as bool,
   showManufacturers: j['showManufacturers'] as bool,
+  allowCustomersToUploadAvatars:
+      j['allowCustomersToUploadAvatars'] as bool? ?? false,
   androidVersion: j['androidVersion'] as String,
   androidForceUpdate: j['androidForceUpdate'] as bool,
   playStoreUrl: j['playStoreUrl'] as String,
@@ -27,6 +29,7 @@ Map<String, dynamic> appLandingToJson(AppLandingConfig c) => {
   'showBestsellersOnHomepage': c.showBestsellersOnHomepage,
   'showHomepageCategoryProducts': c.showHomepageCategoryProducts,
   'showManufacturers': c.showManufacturers,
+  'allowCustomersToUploadAvatars': c.allowCustomersToUploadAvatars,
   'androidVersion': c.androidVersion,
   'androidForceUpdate': c.androidForceUpdate,
   'playStoreUrl': c.playStoreUrl,

@@ -4,6 +4,12 @@ import '../../domain/entities/activity_log_entry.dart';
 Map<String, String> _params(Object? v) =>
     v is Map ? {for (final e in v.entries) '${e.key}': '${e.value}'} : const {};
 
+/// A blank name reads as no name.
+String? _name(Object? v) {
+  final name = (v as String?)?.trim() ?? '';
+  return name.isEmpty ? null : name;
+}
+
 Map<String, dynamic> _query(Object? v) =>
     v is Map ? {for (final e in v.entries) '${e.key}': e.value} : const {};
 
@@ -68,8 +74,7 @@ class ActivityLogDetailModel extends ActivityLogDetail {
           ? ActivityLogAdmin(
               customerId: (a['customerId'] as num).toInt(),
               email: a['email'] as String?,
-              firstName: a['firstName'] as String?,
-              lastName: a['lastName'] as String?,
+              fullName: _name(a['fullName']),
             )
           : null,
     );

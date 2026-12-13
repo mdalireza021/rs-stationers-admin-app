@@ -5,8 +5,7 @@ class CustomerSummaryModel extends CustomerSummary {
   const CustomerSummaryModel({
     required super.customerId,
     required super.email,
-    required super.firstName,
-    required super.lastName,
+    required super.fullName,
     required super.phone,
     required super.roles,
     required super.active,
@@ -19,8 +18,7 @@ class CustomerSummaryModel extends CustomerSummary {
       CustomerSummaryModel(
         customerId: (j['customerId'] as num).toInt(),
         email: j['email'] as String?,
-        firstName: j['firstName'] as String?,
-        lastName: j['lastName'] as String?,
+        fullName: j['fullName'] as String?,
         phone: j['phone'] as String?,
         roles: (j['roles'] as List? ?? const [])
             .map((e) => e.toString())

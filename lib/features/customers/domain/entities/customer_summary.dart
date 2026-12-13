@@ -2,8 +2,7 @@ class CustomerSummary {
   const CustomerSummary({
     required this.customerId,
     required this.email,
-    required this.firstName,
-    required this.lastName,
+    required this.fullName,
     required this.phone,
     required this.roles,
     required this.active,
@@ -14,8 +13,7 @@ class CustomerSummary {
 
   final int customerId;
   final String? email;
-  final String? firstName;
-  final String? lastName;
+  final String? fullName;
   final String? phone;
   final List<String> roles;
   final bool active;
@@ -23,9 +21,9 @@ class CustomerSummary {
   final bool deleted;
   final DateTime? createdAt;
 
-  /// First and last name, else the email, else the id.
+  /// The full name, else the email, else the id.
   String get displayName {
-    final name = [firstName, lastName].whereType<String>().join(' ').trim();
+    final name = fullName?.trim() ?? '';
     return name.isNotEmpty ? name : (email ?? 'Customer #$customerId');
   }
 }

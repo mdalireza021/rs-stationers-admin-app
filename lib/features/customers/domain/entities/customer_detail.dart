@@ -6,8 +6,7 @@ class CustomerDetail extends CustomerSummary {
   const CustomerDetail({
     required super.customerId,
     required super.email,
-    required super.firstName,
-    required super.lastName,
+    required super.fullName,
     required super.phone,
     required super.roles,
     required super.active,

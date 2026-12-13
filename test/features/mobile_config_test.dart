@@ -17,6 +17,7 @@ const _appJson = <String, dynamic>{
   'showBestsellersOnHomepage': false,
   'showHomepageCategoryProducts': true,
   'showManufacturers': true,
+  'allowCustomersToUploadAvatars': false,
   'androidVersion': '5.0.0',
   'androidForceUpdate': false,
   'playStoreUrl': '',
@@ -153,6 +154,31 @@ void main() {
       ),
     );
     expect(repo.saved.single.store!.storeClosed, isTrue);
+  });
+
+  testWidgets('turns on customer avatar uploads', (t) async {
+    final repo = _Repo();
+    await _pump(t, repo);
+
+    await _tap(t, find.text('Customers can upload avatars'));
+    await _save(t);
+
+    final body = appLandingToJson(repo.saved.single.app);
+    expect(body['allowCustomersToUploadAvatars'], isTrue);
+  });
+
+  testWidgets('sends the avatar setting as off when the server lacks it', (
+    t,
+  ) async {
+    final repo = _Repo(
+      app: {..._appJson}..remove('allowCustomersToUploadAvatars'),
+    );
+    await _pump(t, repo);
+
+    await _save(t);
+
+    final body = appLandingToJson(repo.saved.single.app);
+    expect(body['allowCustomersToUploadAvatars'], isFalse);
   });
 
   testWidgets('leaves out a country code the server does not have', (t) async {

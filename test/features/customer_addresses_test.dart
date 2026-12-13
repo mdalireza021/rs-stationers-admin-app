@@ -65,8 +65,7 @@ const _home = <String, dynamic>{
 Map<String, dynamic> _customer(List<Map<String, dynamic>> addresses) => {
   'customerId': 1,
   'email': 'jane@example.com',
-  'firstName': 'Jane',
-  'lastName': 'Doe',
+  'fullName': 'Jane Doe',
   'phone': '+8801700000000',
   'roles': ['Registered'],
   'active': true,
@@ -270,6 +269,14 @@ Future<void> _pick(WidgetTester t, String dropdown, String option) async {
 }
 
 void main() {
+  test('names a customer by full name, else email, else id', () {
+    expect(customerDetailFromJson(_customer([])).displayName, 'Jane Doe');
+    final noName = {..._customer([]), 'fullName': '  '};
+    expect(customerDetailFromJson(noName).displayName, 'jane@example.com');
+    final nothing = {...noName, 'email': null};
+    expect(customerDetailFromJson(nothing).displayName, 'Customer #1');
+  });
+
   test('parses the new address shape, with nulls', () {
     final c = customerDetailFromJson(_customer([_office, _home]));
     final office = c.addresses.first;

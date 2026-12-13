@@ -7,8 +7,7 @@ CustomerDetail customerDetailFromJson(Map<String, dynamic> j) {
   return CustomerDetail(
     customerId: c.customerId,
     email: c.email,
-    firstName: c.firstName,
-    lastName: c.lastName,
+    fullName: c.fullName,
     phone: c.phone,
     roles: c.roles,
     active: c.active,

@@ -84,6 +84,7 @@ class _ConfigFormState extends ConsumerState<_ConfigForm>
   late bool _bestsellers = _app.showBestsellersOnHomepage;
   late bool _categories = _app.showHomepageCategoryProducts;
   late bool _brands = _app.showManufacturers;
+  late bool _avatars = _app.allowCustomersToUploadAvatars;
   late bool _androidForce = _app.androidForceUpdate;
   late bool _iosForce = _app.iosForceUpdate;
   late bool _cart = _store?.shoppingCartEnabled ?? true;
@@ -127,6 +128,7 @@ class _ConfigFormState extends ConsumerState<_ConfigForm>
       showBestsellersOnHomepage: _bestsellers,
       showHomepageCategoryProducts: _categories,
       showManufacturers: _brands,
+      allowCustomersToUploadAvatars: _avatars,
       androidVersion: _androidVersion.text.trim(),
       androidForceUpdate: _androidForce,
       playStoreUrl: _playStore.text.trim(),
@@ -289,6 +291,18 @@ class _ConfigFormState extends ConsumerState<_ConfigForm>
                     _categories = v;
                   }),
                   _switch('Brands', _brands, (v) => _brands = v),
+                ],
+              ),
+              FormSection(
+                title: 'Customer accounts',
+                children: [
+                  _switch(
+                    'Customers can upload avatars',
+                    _avatars,
+                    (v) => _avatars = v,
+                    'Off hides upload and change. Customers can still remove '
+                        'their avatar',
+                  ),
                 ],
               ),
               FormSection(
